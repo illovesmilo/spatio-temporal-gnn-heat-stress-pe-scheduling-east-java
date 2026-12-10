@@ -1,0 +1,8 @@
+* text=auto
+*.ipynb text eol=lf
+*.parquet binary
+*.npz binary
+*.npy binary
+*.png binary
+*.pdf binary
+*.docx binary
