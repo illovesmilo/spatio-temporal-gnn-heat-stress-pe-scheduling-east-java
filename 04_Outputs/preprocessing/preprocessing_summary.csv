@@ -1,0 +1,14 @@
+item,value
+Regions (nodes),38
+Hours in the full record,96432
+Input features per region per hour,13
+Lookback window (hours),72
+Forecast horizon (hours),24
+Training windows (2015 to 2022),70033
+Validation windows (2023),8737
+Test windows (2024 to 2025),17521
+Input shape per window,72 x 38 x 13
+Target shape per window,38 x 24
+Batch size,16
+WBGT training mean (C),25.627
+WBGT training std (C),3.375

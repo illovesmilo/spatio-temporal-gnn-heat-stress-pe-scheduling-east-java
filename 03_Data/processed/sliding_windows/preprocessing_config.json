@@ -1,0 +1,156 @@
+{
+  "lookback_hours": 72,
+  "horizon_hours": 24,
+  "batch_size": 16,
+  "random_seed": 42,
+  "timezone": "Asia/Jakarta",
+  "split_periods": {
+    "train": [
+      "2015-01-01 00:00",
+      "2022-12-31 23:00"
+    ],
+    "validation": [
+      "2023-01-01 00:00",
+      "2023-12-31 23:00"
+    ],
+    "test": [
+      "2024-01-01 00:00",
+      "2025-12-31 23:00"
+    ]
+  },
+  "region_order": [
+    "3501",
+    "3502",
+    "3503",
+    "3504",
+    "3505",
+    "3506",
+    "3507",
+    "3508",
+    "3509",
+    "3510",
+    "3511",
+    "3512",
+    "3513",
+    "3514",
+    "3515",
+    "3516",
+    "3517",
+    "3518",
+    "3519",
+    "3520",
+    "3521",
+    "3522",
+    "3523",
+    "3524",
+    "3525",
+    "3526",
+    "3527",
+    "3528",
+    "3529",
+    "3571",
+    "3572",
+    "3573",
+    "3574",
+    "3575",
+    "3576",
+    "3577",
+    "3578",
+    "3579"
+  ],
+  "model_features": [
+    "latitude",
+    "longitude",
+    "elevation",
+    "is_city",
+    "temperature_2m",
+    "relative_humidity_2m",
+    "wind_speed_10m",
+    "shortwave_radiation",
+    "wbgt_estimation_c",
+    "hour_sin",
+    "hour_cos",
+    "day_sin",
+    "day_cos"
+  ],
+  "scaled_features": [
+    "latitude",
+    "longitude",
+    "elevation",
+    "temperature_2m",
+    "relative_humidity_2m",
+    "wind_speed_10m",
+    "shortwave_radiation",
+    "wbgt_estimation_c"
+  ],
+  "unscaled_features": [
+    "is_city",
+    "hour_sin",
+    "hour_cos",
+    "day_sin",
+    "day_cos"
+  ],
+  "target": "wbgt_estimation_c",
+  "target_mean": 25.627019650048304,
+  "target_std": 3.375061019507595,
+  "feature_mean": {
+    "latitude": -7.651052631578947,
+    "longitude": 112.50868421052633,
+    "elevation": 124.71052631578948,
+    "temperature_2m": 25.995179191133207,
+    "relative_humidity_2m": 81.89899522076924,
+    "wind_speed_10m": 1.7827520541385975,
+    "shortwave_radiation": 215.51452456860838,
+    "wbgt_estimation_c": 25.627019650048304
+  },
+  "feature_std": {
+    "latitude": 0.3902819516157234,
+    "longitude": 0.7596994287975211,
+    "elevation": 178.5006464780394,
+    "temperature_2m": 2.8262808439936733,
+    "relative_humidity_2m": 14.216467157418617,
+    "wind_speed_10m": 1.2637942259889483,
+    "shortwave_radiation": 291.032783563621,
+    "wbgt_estimation_c": 3.375061019507595
+  },
+  "windows": {
+    "train": 70033,
+    "validation": 8737,
+    "test": 17521
+  },
+  "wbgt_method": "thermofeel calculate_wbgt_liljegren",
+  "heat_risk_flags": [
+    {
+      "flag_code": 0,
+      "flag_label": "Green",
+      "wbgt_lower": null,
+      "wbgt_upper": 27.8,
+      "pjok_guideline": "Normal activity"
+    },
+    {
+      "flag_code": 1,
+      "flag_label": "Yellow",
+      "wbgt_lower": 27.8,
+      "wbgt_upper": 30.6,
+      "pjok_guideline": "Extra water breaks"
+    },
+    {
+      "flag_code": 2,
+      "flag_label": "Red",
+      "wbgt_lower": 30.6,
+      "wbgt_upper": 33.4,
+      "pjok_guideline": "Shorter and lighter session"
+    },
+    {
+      "flag_code": 3,
+      "flag_label": "Black",
+      "wbgt_lower": 33.4,
+      "wbgt_upper": null,
+      "pjok_guideline": "Move indoors or reschedule"
+    }
+  ],
+  "graph_file": "region_graph.npz",
+  "graph_alpha_start": 0.5,
+  "graph_sigma_distance_km": 19.963031869301286,
+  "graph_sigma_elevation_m": 90.64193315271967
+}

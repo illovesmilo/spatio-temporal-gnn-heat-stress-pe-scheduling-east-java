@@ -1,0 +1,15 @@
+{
+  "nodes_region": 38,
+  "nodes_heat_risk_category": 4,
+  "edges_adjacent_to": 72,
+  "edges_adjacent_to_via_strait": 2,
+  "edges_similar_elevation_to": 70,
+  "edges_combined_undirected": 129,
+  "edges_has_risk_level_2015_2025": 3664416,
+  "region_input_features": 13,
+  "sigma_d_km": 17.01,
+  "sigma_h_m": 117.92,
+  "alpha": 0.5,
+  "connected": true,
+  "density": 0.1835
+}

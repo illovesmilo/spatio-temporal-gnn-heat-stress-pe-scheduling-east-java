@@ -1,0 +1,17 @@
+nama_kolom,deskripsi,kelompok
+region_id,Kode wilayah BPS,Identitas wilayah
+region_name,Nama wilayah dari data cuaca,Identitas wilayah
+region_name_bps,Nama wilayah berdasarkan referensi BPS,Identitas wilayah
+time,Waktu pengamatan dalam WIB,Temporal
+latitude,Garis lintang,Spasial
+longitude,Garis bujur,Spasial
+elevation,Ketinggian wilayah dalam meter,Spasial
+is_city,Penanda kota (1) atau kabupaten (0),Spasial
+temperature_2m,Suhu udara pada ketinggian 2 meter (°C),Meteorologi
+relative_humidity_2m,Kelembapan relatif (%),Meteorologi
+wind_speed_10m,Kecepatan angin pada ketinggian 10 meter (m/s),Meteorologi
+shortwave_radiation,Radiasi gelombang pendek (W/m²),Meteorologi
+wbgt_estimation_c,Estimasi WBGT (°C),Target
+wbgt_flag,Kategori risiko berdasarkan estimasi WBGT,Label
+jumlah_kecamatan,Jumlah kecamatan pada wilayah,Atribut administratif
+jumlah_desa_kelurahan,Jumlah desa/kelurahan pada wilayah,Atribut administratif

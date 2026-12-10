@@ -1,0 +1,1 @@
+region_id,time,temperature_2m,relative_humidity_2m,wind_speed_10m,shortwave_radiation,wbgt_estimation_c,invalid_relative_humidity,negative_wind_speed,negative_solar_radiation,non_finite_weather_value,temperature_review_flag,wbgt_review_flag
