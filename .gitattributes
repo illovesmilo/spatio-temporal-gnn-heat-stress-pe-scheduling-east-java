@@ -6,3 +6,4 @@
 *.png binary
 *.pdf binary
 *.docx binary
+04_Outputs/preprocessing/model_windows.npz filter=lfs diff=lfs merge=lfs -text

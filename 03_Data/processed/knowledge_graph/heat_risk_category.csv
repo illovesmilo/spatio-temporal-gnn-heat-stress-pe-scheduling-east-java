@@ -1,5 +1,5 @@
 flag_code,flag_label,wbgt_lower,wbgt_upper,pjok_guideline
-0,Green,,,Normal activity
-1,Yellow,,,Extra water breaks
-2,Red,,,Shorter and lighter session
-3,Black,,,Move indoors or reschedule
+0,Green,,27.8,Normal activity
+1,Yellow,27.8,30.6,Extra water breaks
+2,Red,30.6,33.4,Shorter and lighter session
+3,Black,33.4,,Move indoors or reschedule
