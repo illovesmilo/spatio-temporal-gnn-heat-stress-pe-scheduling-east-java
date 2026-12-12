@@ -7,3 +7,5 @@
 *.pdf binary
 *.docx binary
 04_Outputs/preprocessing/model_windows.npz filter=lfs diff=lfs merge=lfs -text
+04_Outputs/testing_risk_mapping/predictions/*.npy filter=lfs diff=lfs merge=lfs -text
+04_Outputs/testing_risk_mapping/y_true_test_celsius.npy filter=lfs diff=lfs merge=lfs -text

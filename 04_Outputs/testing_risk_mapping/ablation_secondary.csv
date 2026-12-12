@@ -1,0 +1,9 @@
+design choice,variant,validation MAE,test MAE,vs the last variant of the group
+GConvGRU layers,"C* · GConvGRU, elevation graph (L1, H64, lr 0.001)",0.5931166410446167,0.6266946364497621,+0.0087 (worse)
+GConvGRU layers,"C · GConvGRU, elevation graph",0.5861061811447144,0.6179672591175346,reference
+Hidden size,"C* · GConvGRU, elevation graph (L2, H32, lr 0.001)",0.6064823865890503,0.6318475609557643,+0.0139 (worse)
+Hidden size,"C · GConvGRU, elevation graph",0.5861061811447144,0.6179672591175346,reference
+Learning rate,"C* · GConvGRU, elevation graph (L2, H64, lr 0.0005)",0.5953178405761719,0.6228862433187966,+0.0049 (worse)
+Learning rate,"C · GConvGRU, elevation graph",0.5861061811447144,0.6179672591175346,reference
+Recurrent cell without graph,"LSTM · LSTM, no graph",0.6380720138549805,0.6583305423878955,+0.0415 (worse)
+Recurrent cell without graph,"A · GRU, no graph",0.5952986478805542,0.6168485060964676,reference

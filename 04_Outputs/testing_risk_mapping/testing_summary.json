@@ -1,0 +1,59 @@
+{
+  "run_mode": "full",
+  "selected_model": "STGNN_a0.0_L2_H64_lr0.001_seed42",
+  "test_period": [
+    "2024-01-01 00:00:00+07:00",
+    "2025-12-31 23:00:00+07:00"
+  ],
+  "test_windows": 17521,
+  "safety_margin_c": 1.05,
+  "issue_hour": 23,
+  "school_hours": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "ablation_models": {
+    "A": "GRU_L2_H64_lr0.001_seed42",
+    "B": "STGNN_a1.0_L2_H64_lr0.001_seed42",
+    "C": "STGNN_a0.0_L2_H64_lr0.001_seed42",
+    "D": "STGNN_a0.5_L2_H64_lr0.001_seed42",
+    "E": "STGNN_empty_L2_H64_lr0.001_seed42",
+    "F": "STGNN_random_L2_H64_lr0.001_seed42"
+  },
+  "kpi": {
+    "p1_wbgt_forecast": {
+      "test_mae_c": 0.6179672591175346,
+      "test_rmse_c": 0.8778675554294848,
+      "test_r2": 0.931072872973262,
+      "school_hours_mae_c": 0.8991817235946655,
+      "mae_skill_vs_seasonal_naive_pct": 17.88791971590481
+    },
+    "p2_risk_category": {
+      "macro_f1_all_hours": 0.5875079171988535,
+      "red_black_recall_raw": 0.6717642188066035,
+      "red_black_recall_balanced": 0.7203706578803614,
+      "red_black_recall_safety_first": 0.9202895800629072,
+      "false_alarm_rate_safety_first": 0.2874459832621287
+    },
+    "p3_red_flag_hours": {
+      "observed_mean_rfh_per_school_day": 2.642548052732213,
+      "forecast_mean_rfh_balanced": 2.7963671128107075,
+      "count_within_one_hour": 0.663530240515246,
+      "first_red_hour_within_one_hour": 0.8648014087262766
+    },
+    "p4_scheduling": {
+      "baseline_exposed_pct": 42.91033511120057,
+      "safety_first_exposed_pct": 5.687977112954471,
+      "oracle_exposed_pct": 0.0,
+      "safety_first_changed_sessions_pct": 62.716542791011946,
+      "cutoff_not_later_than_observed": 0.9200966086343967
+    }
+  },
+  "rank_correlation_validation_vs_test": 0.881818181818182
+}
