@@ -1,0 +1,10 @@
+comparison,question,delta_mae,ci_low,ci_high,result
+C vs A,Elevation graph vs GRU without graph,-0.001506073828193562,-0.0054527433460697244,0.002088625795792534,no clear difference
+C vs E,Elevation graph vs no edges (control),-0.0017388241923252381,-0.005161388135233434,0.0013018957745680236,no clear difference
+C vs F,Elevation graph vs random rewiring (control),-0.012953758442009786,-0.015123556297006211,-0.010614214070862911,C better
+E vs A,GConvGRU no edges vs GRU without graph,0.00023275036413167617,-0.001186043285749095,0.0015325750676149989,no clear difference
+F vs E,Random graph vs no edges,0.011214934249684548,0.008408786129743002,0.013924835718405785,E better
+B vs A,Adjacency graph vs GRU without graph,0.014696114991720723,0.012000333289826156,0.01706665199027316,A better
+B1 vs B,Filtered adjacency vs standard adjacency,0.0005154491246598411,-0.0006133074573790832,0.0015415170526298613,no clear difference
+B2 vs B,Elev-weighted adjacency vs standard adjacency,0.004174335513869733,0.0029707893286570323,0.005304635310314215,B better
+B3 vs B,1-layer adjacency vs standard adjacency,0.005400557999262051,0.004351095458374877,0.006319277051201196,B better
