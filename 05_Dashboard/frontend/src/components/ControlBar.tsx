@@ -12,11 +12,10 @@ interface Props {
   onMode: (mode: Mode) => void;
   date: string;
   onDate: (date: string) => void;
-  archiveDates: string[];
+  dates: string[];
   regionId: string;
   onRegion: (id: string) => void;
   regions: RegionOption[];
-  liveDateLabel: string | null;
   showRegion?: boolean;
 }
 
@@ -24,10 +23,10 @@ const FIELD =
   "h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 transition-colors hover:border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600";
 const LABEL = "mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400";
 
-export function ControlBar({ mode, onMode, date, onDate, archiveDates, regionId, onRegion, regions, liveDateLabel, showRegion = true }: Props) {
-  const idx = archiveDates.indexOf(date);
+export function ControlBar({ mode, onMode, date, onDate, dates, regionId, onRegion, regions, showRegion = true }: Props) {
+  const idx = dates.indexOf(date);
   const step = (delta: number) => {
-    const next = archiveDates[idx + delta];
+    const next = dates[idx + delta];
     if (next) onDate(next);
   };
 
@@ -66,8 +65,8 @@ export function ControlBar({ mode, onMode, date, onDate, archiveDates, regionId,
             <input
               type="date"
               value={date}
-              min={archiveDates[0]}
-              max={archiveDates[archiveDates.length - 1]}
+              min={dates[0]}
+              max={dates[dates.length - 1]}
               onChange={(event) => onDate(event.target.value)}
               className={`${FIELD} font-mono-num [color-scheme:light] dark:[color-scheme:dark]`}
               aria-label="Tanggal"
@@ -75,7 +74,34 @@ export function ControlBar({ mode, onMode, date, onDate, archiveDates, regionId,
             <button
               type="button"
               onClick={() => step(1)}
-              disabled={idx < 0 || idx >= archiveDates.length - 1}
+              disabled={idx < 0 || idx >= dates.length - 1}
+              className={`${FIELD} px-2 disabled:opacity-40`}
+              aria-label="Hari berikutnya"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        ) : dates.length > 1 ? (
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => step(-1)} disabled={idx <= 0} className={`${FIELD} px-2 disabled:opacity-40`} aria-label="Hari sebelumnya">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <select
+              value={date}
+              onChange={(event) => onDate(event.target.value)}
+              className={`${FIELD} font-mono-num`}
+              aria-label="Tanggal terbaru"
+            >
+              {dates.slice().reverse().map((d, i) => (
+                <option key={d} value={d}>
+                  {i === 0 ? `${d} (Terbaru)` : d}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              disabled={idx < 0 || idx >= dates.length - 1}
               className={`${FIELD} px-2 disabled:opacity-40`}
               aria-label="Hari berikutnya"
             >
@@ -83,7 +109,7 @@ export function ControlBar({ mode, onMode, date, onDate, archiveDates, regionId,
             </button>
           </div>
         ) : (
-          <div className={`${FIELD} font-mono-num flex items-center text-slate-600 dark:text-slate-300`}>{liveDateLabel ?? "Belum terbit"}</div>
+          <div className={`${FIELD} font-mono-num flex items-center text-slate-600 dark:text-slate-300`}>{dates[0] ?? "Belum terbit"}</div>
         )}
       </div>
 

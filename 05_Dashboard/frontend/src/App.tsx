@@ -57,6 +57,7 @@ function Skeleton() {
 export default function App() {
   const [mode, setMode] = useState<Mode>("archive");
   const [date, setDate] = useState("2024-02-16");
+  const [liveDate, setLiveDate] = useState<string | null>(null);
   const [regionId, setRegionId] = useState("3578");
   const [tab, setTab] = useState<TabId>("hari-ini");
 
@@ -65,7 +66,9 @@ export default function App() {
   const kpi = useQuery({ queryKey: ["kpi"], queryFn: fetchKpi, enabled: tab === "hasil" || tab === "metodologi" });
   const methodology = useQuery({ queryKey: ["methodology"], queryFn: fetchMethodology });
 
-  const currentDate = mode === "live" ? (liveDaily.data?.targetDate ?? date) : date;
+  const liveDates = useMemo(() => [...new Set((liveDaily.data?.plans ?? []).map((row) => row.target_date))].sort(), [liveDaily.data]);
+  const currentDate =
+    mode === "live" ? (liveDate && liveDates.includes(liveDate) ? liveDate : (liveDaily.data?.targetDate ?? date)) : date;
 
   const regions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -78,6 +81,8 @@ export default function App() {
   }, [archiveDaily.data]);
 
   const archiveDates = useMemo(() => [...new Set((archiveDaily.data ?? []).map((row) => row.target_date))].sort(), [archiveDaily.data]);
+  const activeDates = mode === "live" ? liveDates : archiveDates;
+  const setActiveDate = mode === "live" ? setLiveDate : setDate;
 
   const sourcePlans = mode === "live" ? (liveDaily.data?.plans ?? []) : (archiveDaily.data ?? []);
 
@@ -146,19 +151,18 @@ export default function App() {
           </div>
         </header>
 
-        <div className="intro z-40 -mx-3 space-y-2 px-3 pt-2 pb-3 sm:sticky sm:top-0 sm:-mx-6 sm:px-6">
+        <div className="intro z-40 -mx-3 space-y-2 px-3 pt-2 pb-3 sm:-mx-6 sm:px-6">
           <Tabs active={tab} onChange={setTab} />
           {usesControls && (
             <ControlBar
               mode={mode}
               onMode={setMode}
-              date={date}
-              onDate={setDate}
-              archiveDates={archiveDates}
+              date={currentDate}
+              onDate={setActiveDate}
+              dates={activeDates}
               regionId={regionId}
               onRegion={setRegionId}
               regions={regions}
-              liveDateLabel={liveDaily.data?.targetDate ?? null}
               showRegion={tab !== "peta"}
             />
           )}
@@ -193,8 +197,8 @@ export default function App() {
               mode={mode}
               date={currentDate}
               plans={dailyForDate}
-              archiveDates={archiveDates}
-              onDate={setDate}
+              archiveDates={activeDates}
+              onDate={setActiveDate}
               regionId={regionId}
               onRegion={setRegionId}
             />
@@ -208,7 +212,7 @@ export default function App() {
               weekDates={weekDatesOf(currentDate)}
               plansByDate={plansByDate}
               selectedDate={currentDate}
-              onPickDate={setDate}
+              onPickDate={setActiveDate}
               cutoffRecords={methodology.data?.cutoff_by_region_month ?? []}
               selectedRegionName={selectedRegionName}
             />

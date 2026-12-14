@@ -35,7 +35,7 @@ export async function fetchLiveDaily(): Promise<LiveData> {
     try {
       const rows = (await supabaseGet(
         "daily_plans",
-        "select=*&mode=eq.live&order=target_date.desc,region_id.asc&limit=38",
+        "select=*&mode=eq.live&order=target_date.desc,region_id.asc",
       )) as DailyPlan[];
       if (rows.length) {
         return { plans: rows, targetDate: rows[0].target_date, issuedAt: rows[0].issued_at, inputSource: rows[0].input_source, source: "supabase" };

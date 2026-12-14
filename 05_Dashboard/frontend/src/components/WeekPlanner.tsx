@@ -37,7 +37,7 @@ export function WeekPlanner({ mode, weekDates, plansByDate, selectedDate, onPick
               <button
                 key={date}
                 type="button"
-                disabled={mode !== "archive" || !plan}
+                disabled={!plan}
                 onClick={() => onPickDate(date)}
                 style={{ "--i": i } as React.CSSProperties}
                 className={`animate-pop rounded-xl border p-3 text-left transition-all ${
