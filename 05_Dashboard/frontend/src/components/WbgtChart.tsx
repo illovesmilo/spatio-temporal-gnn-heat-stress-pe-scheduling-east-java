@@ -1,71 +1,83 @@
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ReferenceArea,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Area, CartesianGrid, ComposedChart, Legend, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AXIS_TICK, GRID_PROPS, TOOLTIP_LABEL_STYLE, TOOLTIP_STYLE } from "../lib/chart";
+import { FLAG_META, FLAG_ORDER, hh } from "../lib/flags";
 import type { HourlyRow } from "../types";
+import { Panel } from "./Panel";
 
-interface Point {
-  hour: string;
-  SafetyFirst: number;
-  Balanced: number;
-  Observasi: number | null;
-}
+const BANDS: [string, number, number][] = [
+  ["Green", 20, 27.8],
+  ["Yellow", 27.8, 30.6],
+  ["Red", 30.6, 33.4],
+  ["Black", 33.4, 40],
+];
 
 export function WbgtChart({ rows, showObserved }: { rows: HourlyRow[]; showObserved: boolean }) {
   if (!rows.length) {
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h3 className="font-bold">WBGT per jam</h3>
-        <p className="mt-2 text-sm text-slate-500">Data per jam tidak tersedia untuk pilihan ini.</p>
-      </section>
+      <Panel title="Kurva WBGT">
+        <p className="text-sm text-slate-500 dark:text-slate-400">Data per jam belum ada untuk pilihan ini.</p>
+      </Panel>
     );
   }
 
-  const points: Point[] = rows
+  const points = rows
     .slice()
     .sort((a, b) => a.hour - b.hour)
     .map((row) => ({
-      hour: `${String(row.hour).padStart(2, "0")}:00`,
-      SafetyFirst: row.wbgt_safety_c,
-      Balanced: row.wbgt_balanced_c,
-      Observasi: showObserved ? row.observed_c : null,
+      hour: hh(row.hour),
+      safety: row.wbgt_safety_c,
+      balanced: row.wbgt_balanced_c,
+      observed: showObserved ? row.observed_c : null,
     }));
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <h3 className="mb-1 font-bold">WBGT per jam (°C)</h3>
-      <p className="mb-3 text-xs text-slate-500">Pita warna = kategori risiko. Garis emas = ambang 27,8 / 30,6 / 33,4 °C.</p>
-      <div className="h-72">
+    <Panel
+      title="Kurva WBGT sepanjang hari"
+      note={showObserved ? "Garis merah dipakai untuk keputusan. Garis abu-abu adalah yang benar-benar terjadi." : "Garis merah dipakai untuk keputusan."}
+      tip="Pita latar menunjukkan batas kategori: 27,8 / 30,6 / 33,4 °C."
+      action={
+        <div className="flex flex-wrap gap-1.5">
+          {FLAG_ORDER.map((label) => (
+            <span key={label} className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: FLAG_META[label].color }} />
+              {FLAG_META[label].name}
+            </span>
+          ))}
+        </div>
+      }
+    >
+      <div className="h-72 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: -8 }}>
-            <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-            <XAxis dataKey="hour" tick={{ fontSize: 11 }} />
-            <YAxis domain={["auto", "auto"]} tick={{ fontSize: 11 }} unit="°" />
-            <Tooltip formatter={(value: number) => `${Number(value).toFixed(2)} °C`} />
-            <Legend />
-            <ReferenceArea y1={20} y2={27.8} fill="#2E8B57" fillOpacity={0.08} />
-            <ReferenceArea y1={27.8} y2={30.6} fill="#E6B800" fillOpacity={0.14} />
-            <ReferenceArea y1={30.6} y2={33.4} fill="#C0392B" fillOpacity={0.10} />
-            <ReferenceArea y1={33.4} y2={40} fill="#262626" fillOpacity={0.10} />
-            <ReferenceLine y={27.8} stroke="#b45309" strokeDasharray="4 4" />
-            <ReferenceLine y={30.6} stroke="#b45309" strokeDasharray="4 4" />
-            <ReferenceLine y={33.4} stroke="#b45309" strokeDasharray="4 4" />
-            <Line type="monotone" dataKey="SafetyFirst" name="Safety-first" stroke="#7B1E16" strokeWidth={3} dot={{ r: 3 }} />
-            <Line type="monotone" dataKey="Balanced" name="Balanced" stroke="#2F5DA8" strokeWidth={2} strokeDasharray="6 4" dot={false} />
+          <ComposedChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
+            <defs>
+              <linearGradient id="safetyFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#dc2626" stopOpacity={0.22} />
+                <stop offset="100%" stopColor="#dc2626" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            {BANDS.map(([label, y1, y2]) => (
+              <ReferenceArea key={label} y1={y1} y2={y2} fill={FLAG_META[label].color} fillOpacity={label === "Yellow" ? 0.1 : 0.07} ifOverflow="hidden" />
+            ))}
+            <CartesianGrid {...GRID_PROPS} />
+            {[27.8, 30.6, 33.4].map((y) => (
+              <ReferenceLine key={y} y={y} stroke="#94a3b8" strokeOpacity={0.6} strokeDasharray="4 4" ifOverflow="hidden" />
+            ))}
+            <XAxis dataKey="hour" tick={AXIS_TICK} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+            <YAxis domain={["dataMin - 1", "dataMax + 1"]} tick={AXIS_TICK} tickLine={false} axisLine={false} unit="°" tickFormatter={(v: number) => v.toFixed(0)} />
+            <Tooltip
+              contentStyle={TOOLTIP_STYLE}
+              labelStyle={TOOLTIP_LABEL_STYLE}
+              formatter={(value: number) => `${Number(value).toFixed(1)} °C`}
+            />
+            <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, paddingTop: 4 }} />
+            <Area type="monotone" dataKey="safety" name="Prakiraan + margin" stroke="#dc2626" strokeWidth={2.5} fill="url(#safetyFill)" dot={false} activeDot={{ r: 4 }} />
+            <Line type="monotone" dataKey="balanced" name="Prakiraan" stroke="#3b82f6" strokeWidth={2} strokeDasharray="6 4" dot={false} />
             {showObserved && (
-              <Line type="monotone" dataKey="Observasi" name="Observasi" stroke="#64748B" strokeWidth={2} strokeDasharray="2 3" dot={false} />
+              <Line type="monotone" dataKey="observed" name="Kenyataan" stroke="#64748b" strokeWidth={2} dot={false} connectNulls />
             )}
-          </LineChart>
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
-    </section>
+    </Panel>
   );
 }

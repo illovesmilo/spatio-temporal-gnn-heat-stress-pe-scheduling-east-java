@@ -1,7 +1,9 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { PLAN_LABEL_ID, cutoffColor, fmtHour, isSchoolDay } from "../lib/flags";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AXIS_TICK, GRID_PROPS, TOOLTIP_LABEL_STYLE, TOOLTIP_STYLE } from "../lib/chart";
+import { PLAN_LABEL_ID, cutoffColor, fmtDate, fmtHour, hh, isSchoolDay } from "../lib/flags";
 import type { AnyRecord, DailyPlan, Mode } from "../types";
 import { CategoryBadge } from "./CategoryBadge";
+import { Panel } from "./Panel";
 
 interface Props {
   mode: Mode;
@@ -11,10 +13,6 @@ interface Props {
   onPickDate: (date: string) => void;
   cutoffRecords: AnyRecord[];
   selectedRegionName: string;
-}
-
-function weekdayLabel(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "short" });
 }
 
 export function WeekPlanner({ mode, weekDates, plansByDate, selectedDate, onPickDate, cutoffRecords, selectedRegionName }: Props) {
@@ -27,15 +25,12 @@ export function WeekPlanner({ mode, weekDates, plansByDate, selectedDate, onPick
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h3 className="mb-1 font-bold">Minggu ini — {selectedRegionName}</h3>
-        <p className="mb-3 text-xs text-slate-500">
-          {mode === "archive"
-            ? "Mode arsip: minggu yang memuat tanggal terpilih."
-            : "Mode live: prakiraan diterbitkan malam sebelumnya, hari berikutnya belum diterbitkan."}
-        </p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {weekDates.map((date) => {
+      <Panel
+        title={`Senin sampai Jumat, ${selectedRegionName}`}
+        note={mode === "archive" ? "Klik salah satu hari untuk membuka rinciannya." : "Prakiraan hanya terbit untuk satu hari ke depan."}
+      >
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
+          {weekDates.map((date, i) => {
             const plan = plansByDate.get(date);
             const selected = date === selectedDate;
             return (
@@ -44,73 +39,105 @@ export function WeekPlanner({ mode, weekDates, plansByDate, selectedDate, onPick
                 type="button"
                 disabled={mode !== "archive" || !plan}
                 onClick={() => onPickDate(date)}
-                className={`rounded-xl border p-3 text-left shadow-sm transition ${selected ? "border-[#2F5DA8] ring-2 ring-[#2F5DA8]/30" : "border-slate-200"} ${plan ? "bg-white hover:border-slate-400" : "bg-slate-50 text-slate-400"}`}
+                style={{ "--i": i } as React.CSSProperties}
+                className={`animate-pop rounded-xl border p-3 text-left transition-all ${
+                  selected ? "border-sky-500 ring-2 ring-sky-500/20" : "border-slate-200 dark:border-slate-700/80"
+                } ${
+                  plan
+                    ? "bg-white enabled:hover:-translate-y-0.5 enabled:hover:shadow-md dark:bg-slate-800/60"
+                    : "bg-slate-50 text-slate-400 dark:bg-slate-800/20 dark:text-slate-500"
+                }`}
                 aria-pressed={selected}
               >
-                <div className="text-xs font-semibold text-slate-500 capitalize">{weekdayLabel(date)}</div>
+                <div className="text-xs font-semibold text-slate-500 capitalize dark:text-slate-400">{fmtDate(date, false)}</div>
                 {plan && isSchoolDay(plan) ? (
                   <>
-                    <div className="mt-2"><CategoryBadge label={plan.forecast_worst_category} /></div>
-                    <div className="mt-2 text-sm font-bold">{PLAN_LABEL_ID[plan.plan_label] ?? plan.plan_label}</div>
-                    <div className="text-xs text-slate-600">aman s.d. {fmtHour(plan.outdoor_until_hour)}</div>
-                    <div className="text-xs text-slate-500">Jam Merah: {plan.red_black_count} slot</div>
+                    <div className="mt-2">
+                      <CategoryBadge label={plan.forecast_worst_category} withAction={false} />
+                    </div>
+                    <div className="font-mono-num mt-2.5 text-lg font-bold text-slate-900 dark:text-slate-100">{fmtHour(plan.outdoor_until_hour)}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{PLAN_LABEL_ID[plan.plan_label] ?? plan.plan_label}</div>
                   </>
-                ) : plan ? (
-                  <div className="mt-2 text-sm font-semibold">Hari non-sekolah</div>
                 ) : (
-                  <div className="mt-2 text-sm font-semibold">Belum diterbitkan</div>
+                  <div className="mt-2 text-sm font-medium">{plan ? "Libur" : "Belum terbit"}</div>
                 )}
               </button>
             );
           })}
         </div>
-      </section>
+      </Panel>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h3 className="mb-1 font-bold">Pola bulanan: median jam aman outdoor (2024–2025)</h3>
-        <p className="mb-3 text-xs text-slate-500">
-          Nilai = jam cut-off Safety-first pertama yang Merah/Hitam pada bulan itu (15 = tidak ada sepanjang hari sekolah).
-        </p>
-
-        <div className="hidden overflow-x-auto lg:block">
-          <table className="min-w-full text-center text-xs">
-            <thead>
-              <tr>
-                <th className="px-2 py-1 text-left">Wilayah</th>
-                {monthKeys.map((month) => <th key={month} className="px-2 py-1">{month}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {cutoffRecords.map((row) => (
-                <tr key={String(row[regionKey])} className={String(row[regionKey]) === selectedRegionName ? "font-bold outline outline-2 outline-[#2F5DA8]" : ""}>
-                  <td className="px-2 py-1 text-left whitespace-nowrap">{String(row[regionKey])}</td>
-                  {monthKeys.map((month) => {
-                    const value = Number(row[month]);
+      <Panel
+        title="Pola bulanan 2024-2025"
+        note="Median jam pertama yang masuk Merah atau Hitam. Angka 15 berarti aman sampai pulang sekolah."
+        tip="Makin besar angkanya, makin lama anak-anak bisa olahraga di lapangan. Berguna untuk menyusun jadwal satu semester."
+      >
+        {cutoffRecords.length === 0 ? (
+          <div className="skeleton h-64 rounded-xl" />
+        ) : (
+          <>
+            <div className="hidden max-h-[520px] overflow-auto lg:block">
+              <table className="min-w-full border-separate border-spacing-0.5 text-center text-xs">
+                <thead className="sticky top-0 bg-white dark:bg-slate-900">
+                  <tr className="text-slate-500 dark:text-slate-400">
+                    <th className="px-2 py-1.5 text-left font-semibold">Kab/Kota</th>
+                    {monthKeys.map((month) => (
+                      <th key={month} className="px-2 py-1.5 font-semibold">
+                        {month}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {cutoffRecords.map((row) => {
+                    const mine = String(row[regionKey]) === selectedRegionName;
                     return (
-                      <td key={month} className="px-2 py-1 font-semibold text-white" style={{ backgroundColor: cutoffColor(value) }} title={`${row[regionKey]} ${month}: ${value}:00`}>
-                        {value}
-                      </td>
+                      <tr key={String(row[regionKey])} className={mine ? "font-bold" : ""}>
+                        <td className={`rounded px-2 py-1 text-left whitespace-nowrap ${mine ? "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200" : "text-slate-700 dark:text-slate-300"}`}>
+                          {String(row[regionKey])}
+                        </td>
+                        {monthKeys.map((month) => {
+                          const value = Number(row[month]);
+                          return (
+                            <td
+                              key={month}
+                              className={`font-mono-num rounded px-2 py-1 font-semibold text-white ${mine ? "ring-2 ring-sky-500 ring-inset" : ""}`}
+                              style={{ backgroundColor: cutoffColor(value) }}
+                              title={`${row[regionKey]}, ${month}: ${fmtHour(value)}`}
+                            >
+                              {value}
+                            </td>
+                          );
+                        })}
+                      </tr>
                     );
                   })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                </tbody>
+              </table>
+            </div>
 
-        <div className="h-64 lg:hidden">
-          <div className="mb-2 text-sm font-semibold">{selectedRegionName} per bulan</div>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={monthBars} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-              <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
-              <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-              <YAxis domain={[6, 15]} tick={{ fontSize: 11 }} />
-              <Tooltip formatter={(value: number) => `${String(value).padStart(2, "0")}:00`} />
-              <Bar dataKey="cutoff" name="Median cut-off" fill="#2F5DA8" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </section>
+            <div className="lg:hidden">
+              <div className="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">{selectedRegionName}</div>
+              <div className="h-60 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthBars} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                    <CartesianGrid {...GRID_PROPS} />
+                    <XAxis dataKey="month" tick={AXIS_TICK} tickLine={false} axisLine={false} />
+                    <YAxis domain={[6, 15]} tick={AXIS_TICK} tickLine={false} axisLine={false} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} formatter={(value: number) => fmtHour(value)} cursor={{ fill: "rgba(148,163,184,0.12)" }} />
+                    <Bar dataKey="cutoff" name="Aman sampai" radius={[4, 4, 0, 0]}>
+                      {monthBars.map((d) => (
+                        <Cell key={d.month} fill={cutoffColor(d.cutoff)} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Sumbu tegak: jam ({hh(7)} sampai {hh(15)}).</p>
+            </div>
+          </>
+        )}
+      </Panel>
     </div>
   );
 }

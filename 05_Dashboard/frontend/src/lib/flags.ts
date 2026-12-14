@@ -1,10 +1,18 @@
 import type { DailyPlan } from "../types";
 
-export const FLAG_META: Record<string, { color: string; range: string; guideline: string; short: string }> = {
-  Green: { color: "#2E8B57", range: "< 27,8 °C", guideline: "Normal activity", short: "Normal" },
-  Yellow: { color: "#E6B800", range: "27,8–<30,6 °C", guideline: "Extra water breaks", short: "Tambah air" },
-  Red: { color: "#C0392B", range: "30,6–<33,4 °C", guideline: "Shorter & lighter session", short: "Ringankan" },
-  Black: { color: "#262626", range: "≥ 33,4 °C", guideline: "Move indoors / reschedule", short: "Indoor" },
+export interface FlagMeta {
+  name: string;
+  color: string;
+  range: string;
+  guideline: string;
+  short: string;
+}
+
+export const FLAG_META: Record<string, FlagMeta> = {
+  Green: { name: "Hijau", color: "#2E8B57", range: "< 27,8 °C", guideline: "Olahraga seperti biasa", short: "Normal" },
+  Yellow: { name: "Kuning", color: "#E6B800", range: "27,8 – 30,6 °C", guideline: "Tambah jeda minum dan berteduh", short: "Jeda minum" },
+  Red: { name: "Merah", color: "#C0392B", range: "30,6 – 33,4 °C", guideline: "Sesi lebih pendek dan ringan, atau geser jamnya", short: "Kurangi intensitas" },
+  Black: { name: "Hitam", color: "#262626", range: "≥ 33,4 °C", guideline: "Pindah ke dalam ruangan atau jadwal ulang", short: "Pindah indoor" },
 };
 
 export const FLAG_ORDER = ["Green", "Yellow", "Red", "Black"];
@@ -12,12 +20,25 @@ export const SCHOOL_HOURS = [7, 8, 9, 10, 11, 12, 13, 14];
 export const SCHOOL_END = 15;
 
 export const PLAN_LABEL_ID: Record<string, string> = {
-  "Full day outdoors": "Sepanjang hari di luar",
-  "Outdoors until noon or later": "Di luar sampai siang ke atas",
-  "Outdoors until late morning": "Di luar sampai menjelang siang",
-  "Early morning only": "Pagi hari saja",
-  "Indoors or light all day": "Indoor / ringan sepanjang hari",
+  "Full day outdoors": "Bisa di luar seharian",
+  "Outdoors until noon or later": "Di luar sampai siang",
+  "Outdoors until late morning": "Di luar sampai jam 10-an",
+  "Early morning only": "Pagi saja",
+  "Indoors or light all day": "Indoor atau ringan seharian",
 };
+
+export const flagMeta = (label?: string): FlagMeta => FLAG_META[label ?? ""] ?? FLAG_META.Green;
+
+export const hh = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
+export function fmtDate(date: string, withYear = true): string {
+  return new Date(`${date}T00:00:00`).toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    ...(withYear ? { year: "numeric" } : {}),
+  });
+}
 
 export function flagOf(wbgt: number): string {
   if (wbgt < 27.8) return "Green";
@@ -28,9 +49,9 @@ export function flagOf(wbgt: number): string {
 
 export function planSentence(plan: DailyPlan): string {
   const cut = plan.outdoor_until_hour;
-  if (cut >= SCHOOL_END) return "PJOK intensitas penuh cocok sepanjang hari sekolah.";
-  const reds = plan.red_black_hours.map((h) => `${String(h).padStart(2, "0")}:00`).join(", ");
-  return `PJOK intensitas penuh hanya sebelum ${String(cut).padStart(2, "0")}:00. Slot ${reds} kategori Merah/Hitam: hindari, pindah ke sesi lebih sejuk atau indoor.`;
+  if (cut >= SCHOOL_END) return "Aman olahraga di lapangan sepanjang jam sekolah.";
+  if (cut <= 7) return "Terlalu panas untuk olahraga di luar. Pindahkan semua sesi PJOK ke dalam ruangan.";
+  return `Olahraga di lapangan hanya sampai ${hh(cut)}. Lewat dari itu, pindah ke dalam atau pilih aktivitas ringan.`;
 }
 
 export function isSchoolDay(plan: DailyPlan): boolean {
@@ -43,5 +64,5 @@ export function cutoffColor(cutoff: number): string {
 }
 
 export function fmtHour(hour: number): string {
-  return hour >= SCHOOL_END ? "sepanjang hari" : `${String(hour).padStart(2, "0")}:00`;
+  return hour >= SCHOOL_END ? "sepanjang hari" : hh(hour);
 }

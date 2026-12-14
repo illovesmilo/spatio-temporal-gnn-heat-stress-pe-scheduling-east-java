@@ -1,5 +1,5 @@
 import { Check, Droplets, Home, TriangleAlert } from "lucide-react";
-import { FLAG_META } from "../lib/flags";
+import { flagMeta } from "../lib/flags";
 
 const ICONS: Record<string, typeof Check> = {
   Green: Check,
@@ -13,16 +13,18 @@ export function CategoryIcon({ label, className = "h-4 w-4" }: { label: string; 
   return <Icon className={className} aria-hidden="true" />;
 }
 
-export function CategoryBadge({ label }: { label: string }) {
-  const meta = FLAG_META[label] ?? FLAG_META.Green;
-  const darkText = label === "Yellow";
+export function CategoryBadge({ label, withAction = true }: { label: string; withAction?: boolean }) {
+  const meta = flagMeta(label);
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold text-white"
-      style={{ backgroundColor: meta.color, color: darkText ? "#1f2937" : "#ffffff" }}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
+        label === "Black" ? "ring-1 ring-slate-500/60" : ""
+      }`}
+      style={{ backgroundColor: meta.color, color: label === "Yellow" ? "#1f2937" : "#ffffff" }}
     >
-      <CategoryIcon label={label} />
-      {label} · {meta.short}
+      <CategoryIcon label={label} className="h-3.5 w-3.5" />
+      {meta.name}
+      {withAction && <span className="font-semibold opacity-85">· {meta.short}</span>}
     </span>
   );
 }

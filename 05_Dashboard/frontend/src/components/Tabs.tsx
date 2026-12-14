@@ -1,55 +1,62 @@
+import { BarChart3, CalendarDays, FlaskConical, Map as MapIcon, Sun } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+
 export type TabId = "hari-ini" | "peta" | "mingguan" | "hasil" | "metodologi";
 
-const GROUPS: { label: string; tabs: { id: TabId; label: string }[]; muted?: boolean }[] = [
-  {
-    label: "Penggunaan PJOK",
-    tabs: [
-      { id: "hari-ini", label: "Hari Ini" },
-      { id: "peta", label: "Peta Jatim" },
-      { id: "mingguan", label: "Mingguan" },
-    ],
-  },
-  {
-    label: "Bukti & Metodologi",
-    muted: true,
-    tabs: [
-      { id: "hasil", label: "Hasil Uji" },
-      { id: "metodologi", label: "Metodologi" },
-    ],
-  },
+const TABS: { id: TabId; label: string; Icon: typeof Sun; secondary?: boolean }[] = [
+  { id: "hari-ini", label: "Hari ini", Icon: Sun },
+  { id: "peta", label: "Peta", Icon: MapIcon },
+  { id: "mingguan", label: "Mingguan", Icon: CalendarDays },
+  { id: "hasil", label: "Hasil uji", Icon: BarChart3, secondary: true },
+  { id: "metodologi", label: "Metodologi", Icon: FlaskConical, secondary: true },
 ];
 
 export function Tabs({ active, onChange }: { active: TabId; onChange: (tab: TabId) => void }) {
+  const refs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const el = refs.current[active];
+      if (el) setIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [active]);
+
   return (
-    <nav className="flex items-end gap-4 overflow-x-auto" aria-label="Bagian dashboard">
-      {GROUPS.map((group) => (
-        <div key={group.label} className="pb-1">
-          <div className="mb-1 px-1 text-[10px] font-semibold tracking-widest text-slate-400 uppercase">{group.label}</div>
-          <div className="flex gap-1">
-            {group.tabs.map((tab) => {
-              const selected = active === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => onChange(tab.id)}
-                  className={[
-                    "rounded-t-lg border-b-4 px-3 py-2 whitespace-nowrap",
-                    group.muted ? "text-[13px]" : "text-sm font-semibold",
-                    selected
-                      ? "border-[#2F5DA8] bg-white font-bold text-slate-900 shadow-sm"
-                      : "border-transparent text-slate-500 hover:bg-white/60 hover:text-slate-800",
-                  ].join(" ")}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+    <nav className="relative flex items-center gap-1 overflow-x-auto rounded-xl [scrollbar-width:none] border border-white/50 bg-white/55 p-1 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/60" role="tablist" aria-label="Bagian dashboard">
+      <span
+        className="absolute top-1 bottom-1 rounded-lg bg-white shadow-sm transition-all duration-300 ease-out dark:bg-slate-950"
+        style={{ left: indicator.left, width: indicator.width }}
+        aria-hidden="true"
+      />
+      {TABS.map(({ id, label, Icon, secondary }, i) => {
+        const selected = active === id;
+        return (
+          <button
+            key={id}
+            ref={(el) => {
+              refs.current[id] = el;
+            }}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => onChange(id)}
+            className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm whitespace-nowrap transition-colors ${
+              secondary && !TABS[i - 1]?.secondary ? "ml-auto" : ""
+            } ${
+              selected
+                ? "font-semibold text-slate-900 dark:text-white"
+                : "font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+            }`}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {label}
+          </button>
+        );
+      })}
     </nav>
   );
 }

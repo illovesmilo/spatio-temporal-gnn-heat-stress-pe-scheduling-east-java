@@ -84,14 +84,18 @@ def run_nightly(origin, checkpoint=DEFAULT_CHECKPOINT, qmaps_path=DEFAULT_QMAPS,
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--origin", help="ISO origin hour, e.g. 2026-12-14T23:00+07:00 (default: today 23:00 WIB)")
+    parser.add_argument("--origin", help="ISO origin hour, e.g. 2026-12-14T23:00+07:00 (default: latest past 23:00 WIB)")
     parser.add_argument("--dry-run", action="store_true", help="skip Supabase upsert")
     args = parser.parse_args()
 
     if args.origin:
         origin = pd.Timestamp(args.origin).tz_convert("Asia/Jakarta")
     else:
-        origin = pd.Timestamp.now(tz="Asia/Jakarta").normalize() + pd.Timedelta(hours=23)
+        # Latest past 23:00 WIB, so a cron run delayed past midnight still forecasts the right day.
+        now = pd.Timestamp.now(tz="Asia/Jakarta")
+        origin = now.normalize() + pd.Timedelta(hours=23)
+        if origin > now:
+            origin -= pd.Timedelta(days=1)
 
     try:
         run_row, daily = run_nightly(origin, dry_run=args.dry_run)

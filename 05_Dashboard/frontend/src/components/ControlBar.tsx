@@ -1,4 +1,6 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Mode } from "../types";
+import { PANEL_CLASS } from "./Panel";
 
 export interface RegionOption {
   region_id: string;
@@ -10,66 +12,93 @@ interface Props {
   onMode: (mode: Mode) => void;
   date: string;
   onDate: (date: string) => void;
+  archiveDates: string[];
   regionId: string;
   onRegion: (id: string) => void;
   regions: RegionOption[];
   liveDateLabel: string | null;
+  showRegion?: boolean;
 }
 
-export function ControlBar({ mode, onMode, date, onDate, regionId, onRegion, regions, liveDateLabel }: Props) {
+const FIELD =
+  "h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 transition-colors hover:border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600";
+const LABEL = "mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400";
+
+export function ControlBar({ mode, onMode, date, onDate, archiveDates, regionId, onRegion, regions, liveDateLabel, showRegion = true }: Props) {
+  const idx = archiveDates.indexOf(date);
+  const step = (delta: number) => {
+    const next = archiveDates[idx + delta];
+    if (next) onDate(next);
+  };
+
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+    <div className={`${PANEL_CLASS} flex flex-wrap items-end gap-3 p-3`}>
       <div>
-        <div className="mb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Mode data</div>
-        <div className="inline-flex rounded-full border border-slate-200 p-0.5" role="tablist" aria-label="Mode data">
-          {([["archive", "Arsip 2024–2025"], ["live", "Besok — Live"]] as [Mode, string][]).map(([value, label]) => (
+        <span className={LABEL}>Data</span>
+        <div className="inline-flex h-9 rounded-lg bg-slate-100 p-1 dark:bg-slate-800" role="tablist" aria-label="Sumber data">
+          {([["archive", "Arsip 2024-25"], ["live", "Terbaru"]] as [Mode, string][]).map(([value, label]) => (
             <button
               key={value}
               type="button"
               role="tab"
               aria-selected={mode === value}
               onClick={() => onMode(value)}
-              className={`rounded-full px-3 py-1.5 text-sm font-semibold ${mode === value ? "bg-slate-800 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-all ${
+                mode === value
+                  ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100"
+                  : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+              }`}
             >
+              {value === "live" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />}
               {label}
             </button>
           ))}
         </div>
       </div>
 
-      <div>
-        <div className="mb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Tanggal</div>
+      <div className={showRegion ? "" : "flex-1"}>
+        <span className={LABEL}>Tanggal</span>
         {mode === "archive" ? (
-          <input
-            type="date"
-            value={date}
-            min="2024-01-01"
-            max="2025-12-31"
-            onChange={(event) => onDate(event.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium"
-          />
-        ) : (
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700">
-            {liveDateLabel ?? "Belum diterbitkan"}
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => step(-1)} disabled={idx <= 0} className={`${FIELD} px-2 disabled:opacity-40`} aria-label="Hari sebelumnya">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <input
+              type="date"
+              value={date}
+              min={archiveDates[0]}
+              max={archiveDates[archiveDates.length - 1]}
+              onChange={(event) => onDate(event.target.value)}
+              className={`${FIELD} font-mono-num [color-scheme:light] dark:[color-scheme:dark]`}
+              aria-label="Tanggal"
+            />
+            <button
+              type="button"
+              onClick={() => step(1)}
+              disabled={idx < 0 || idx >= archiveDates.length - 1}
+              className={`${FIELD} px-2 disabled:opacity-40`}
+              aria-label="Hari berikutnya"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
+        ) : (
+          <div className={`${FIELD} font-mono-num flex items-center text-slate-600 dark:text-slate-300`}>{liveDateLabel ?? "Belum terbit"}</div>
         )}
       </div>
 
-      <div className="min-w-52 flex-1">
-        <div className="mb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Wilayah</div>
-        <select
-          value={regionId}
-          onChange={(event) => onRegion(event.target.value)}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium"
-          aria-label="Wilayah"
-        >
-          {regions.map((region) => (
-            <option key={region.region_id} value={region.region_id}>
-              {region.region_name}
-            </option>
-          ))}
-        </select>
-      </div>
+      {showRegion && (
+        <label className="min-w-48 flex-1">
+          <span className={LABEL}>Kab/Kota</span>
+          <select value={regionId} onChange={(event) => onRegion(event.target.value)} className={`${FIELD} w-full`}>
+            {regions.map((region) => (
+              <option key={region.region_id} value={region.region_id}>
+                {region.region_name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </div>
   );
 }

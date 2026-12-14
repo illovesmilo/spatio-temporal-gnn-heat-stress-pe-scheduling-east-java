@@ -1,8 +1,8 @@
 import type { AnyRecord } from "../types";
 
-export function fmtCell(value: unknown): string {
-  if (value == null) return "—";
-  if (typeof value === "number") return Number.isInteger(value) ? String(value) : value.toFixed(3);
+function fmtCell(value: unknown): string {
+  if (value == null) return "–";
+  if (typeof value === "number") return Number.isInteger(value) ? value.toLocaleString("id-ID") : value.toFixed(3);
   return String(value);
 }
 
@@ -11,26 +11,40 @@ export function DataTable({ records, columns, caption }: { records: AnyRecord[];
 
   const cols = columns ?? Object.keys(records[0]).slice(0, 8);
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200">
-      {caption && <div className="border-b border-slate-100 px-3 py-2 text-sm font-semibold">{caption}</div>}
-      <table className="min-w-full text-left text-sm">
-        <thead className="bg-slate-50 text-slate-600">
-          <tr>
-            {cols.map((col) => (
-              <th key={col} className="border-b border-slate-200 px-3 py-2 font-semibold whitespace-nowrap">{col}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {records.map((row, index) => (
-            <tr key={index} className={index % 2 ? "bg-slate-50/60" : "bg-white"}>
+    <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white/60 dark:border-slate-800 dark:bg-slate-900/40">
+      {caption && <div className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:border-slate-800 dark:text-slate-100">{caption}</div>}
+      <div className="overflow-x-auto">
+        <table className="min-w-full text-left text-sm">
+          <thead className="text-xs text-slate-500 dark:text-slate-400">
+            <tr>
               {cols.map((col) => (
-                <td key={col} className="border-b border-slate-100 px-3 py-2 whitespace-nowrap">{fmtCell(row[col])}</td>
+                <th key={col} className="border-b border-slate-100 px-4 py-2 font-semibold whitespace-nowrap dark:border-slate-800">
+                  {col}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {records.map((row, index) => (
+              <tr key={index} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                {cols.map((col) => {
+                  const value = row[col];
+                  return (
+                    <td
+                      key={col}
+                      className={`border-b border-slate-100 px-4 py-2 whitespace-nowrap text-slate-800 dark:border-slate-800/70 dark:text-slate-200 ${
+                        typeof value === "number" ? "font-mono-num text-right text-[13px]" : ""
+                      }`}
+                    >
+                      {fmtCell(value)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
