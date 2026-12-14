@@ -57,12 +57,11 @@ jobs:
           END_DATE: ${{ github.event.inputs.end_date }}
         run: |
           if [ -n "$START_DATE" ]; then
-            END="${END_DATE:-$START_DATE}"
             .venv/bin/python -c '
           import os, subprocess, sys
           from datetime import date, timedelta
           start = date.fromisoformat(os.environ["START_DATE"])
-          end = date.fromisoformat(os.environ["END"])
+          end = date.fromisoformat(os.environ.get("END_DATE") or os.environ["START_DATE"])
           cur = start
           while cur <= end:
               origin = f"{cur - timedelta(days=1)}T23:00+07:00"
