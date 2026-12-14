@@ -32,7 +32,7 @@ jobs:
         working-directory: 05_Dashboard/services
         run: |
           uv venv .venv
-          uv pip install --python .venv/bin/python -r requirements.lock.txt --extra-index-url https://download.pytorch.org/whl/cpu
+          uv pip install --python .venv/bin/python -r requirements.lock.txt --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
 
       - name: Fit quantile maps if missing
         working-directory: 05_Dashboard/services
