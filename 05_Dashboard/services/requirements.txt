@@ -1,0 +1,6 @@
+numpy>=1.26
+pandas>=2.2
+pyarrow>=16
+requests>=2.32
+thermofeel>=2.3
+torch>=2.3
