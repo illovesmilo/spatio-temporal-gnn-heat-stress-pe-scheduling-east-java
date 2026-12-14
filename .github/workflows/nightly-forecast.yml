@@ -4,6 +4,15 @@ on:
   schedule:
     - cron: "10 16 * * *" # 23:10 WIB, after the 23:00 forecast origin
   workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Backfill start target date (YYYY-MM-DD, optional)"
+        required: false
+        default: ""
+      end_date:
+        description: "Backfill end target date (YYYY-MM-DD, optional)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -15,7 +24,7 @@ concurrency:
 jobs:
   nightly:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -44,7 +53,26 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: .venv/bin/python run_nightly.py
+          START_DATE: ${{ github.event.inputs.start_date }}
+          END_DATE: ${{ github.event.inputs.end_date }}
+        run: |
+          if [ -n "$START_DATE" ]; then
+            END="${END_DATE:-$START_DATE}"
+            .venv/bin/python -c '
+          import os, subprocess, sys
+          from datetime import date, timedelta
+          start = date.fromisoformat(os.environ["START_DATE"])
+          end = date.fromisoformat(os.environ["END"])
+          cur = start
+          while cur <= end:
+              origin = f"{cur - timedelta(days=1)}T23:00+07:00"
+              print(f"=== Backfill target={cur} origin={origin} ===", flush=True)
+              subprocess.run([sys.executable, "run_nightly.py", "--origin", origin], check=True)
+              cur += timedelta(days=1)
+          '
+          else
+            .venv/bin/python run_nightly.py
+          fi
 
       - name: Commit plan snapshot
         run: |
