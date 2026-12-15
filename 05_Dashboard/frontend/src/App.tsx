@@ -2,9 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Thermometer } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { ControlBar } from "./components/ControlBar";
+import { GraphExplorer } from "./components/GraphExplorer";
 import { HasilUji } from "./components/HasilUji";
 import { Hero } from "./components/Hero";
 import { HourStrip } from "./components/HourStrip";
+import { LangToggle } from "./components/LangToggle";
 import { MapView } from "./components/MapView";
 import { Metodologi } from "./components/Metodologi";
 import { Panel, usePanelSpotlight } from "./components/Panel";
@@ -15,7 +17,10 @@ import { WbgtChart } from "./components/WbgtChart";
 import { WeatherBackdrop } from "./components/WeatherBackdrop";
 import { WeekPlanner } from "./components/WeekPlanner";
 import { fetchArchiveDaily, fetchKpi, fetchLiveDaily, fetchMethodology, hourlyForMode } from "./data";
-import { SKIES, skyIdOf } from "./lib/sky";
+import { useText } from "./i18n";
+import { appText } from "./i18n/app";
+import { useFlags } from "./lib/flags";
+import { skyIdOf } from "./lib/sky";
 import type { DailyPlan, Mode } from "./types";
 
 function isoDate(date: Date): string {
@@ -32,8 +37,10 @@ function weekDatesOf(dateStr: string): string[] {
 }
 
 function Skeleton() {
+  const s = useText(appText);
+
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Memuat">
+    <div className="space-y-4" aria-busy="true" aria-label={s.loading}>
       <Panel className="p-6">
         <div className="skeleton h-4 w-48 rounded" />
         <div className="skeleton mt-4 h-7 w-3/4 rounded-lg" />
@@ -55,6 +62,8 @@ function Skeleton() {
 }
 
 export default function App() {
+  const s = useText(appText);
+  const flags = useFlags();
   const [mode, setMode] = useState<Mode>("archive");
   const [date, setDate] = useState("2024-02-16");
   const [liveDate, setLiveDate] = useState<string | null>(null);
@@ -102,7 +111,7 @@ export default function App() {
   const hourly = useQuery({
     queryKey: ["hourly", mode, currentDate],
     queryFn: () => hourlyForMode(mode, currentDate),
-    enabled: Boolean(currentDate) && tab === "hari-ini",
+    enabled: Boolean(currentDate) && (tab === "hari-ini" || tab === "graf"),
   });
   const selectedHourly = useMemo(() => (hourly.data ?? []).filter((row) => row.region_id === regionId), [hourly.data, regionId]);
   const hourlyByHour = useMemo(() => new Map(selectedHourly.map((row) => [row.hour, row])), [selectedHourly]);
@@ -115,10 +124,10 @@ export default function App() {
   usePanelSpotlight();
 
   const statusText = (() => {
-    if (mode === "archive") return "Arsip uji 2024-2025. Prakiraan dibuat pukul 23:00 malam sebelumnya, lalu dibandingkan dengan suhu yang benar-benar terjadi.";
-    if (liveDaily.data?.source === "none") return "Prakiraan terbaru belum terbit. Pipeline malam belum jalan, sementara pakai mode arsip dulu.";
+    if (mode === "archive") return s.archiveStatus;
+    if (liveDaily.data?.source === "none") return s.liveMissing;
     const issued = liveDaily.data?.issuedAt?.replace("T", " ").slice(0, 16);
-    return `Prakiraan terbit ${issued ?? "-"} dari ${liveDaily.data?.inputSource ?? "-"}.${stale ? " Sudah lebih dari 36 jam, mungkin pipeline malam gagal." : ""}`;
+    return `${s.liveIssued(issued ?? "-", liveDaily.data?.inputSource ?? "-")}${stale ? s.stale : ""}`;
   })();
 
   return (
@@ -134,7 +143,7 @@ export default function App() {
             </div>
             <div>
               <h1 className="sky-ink text-xl leading-tight font-extrabold tracking-tight sm:text-2xl">Jam Merah PJOK</h1>
-              <p className="sky-ink-muted text-xs sm:text-sm">Jam berapa olahraga di lapangan masih aman, untuk 38 kab/kota di Jawa Timur.</p>
+              <p className="sky-ink-muted text-xs sm:text-sm">{s.subtitle}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -142,11 +151,12 @@ export default function App() {
               <div className="sky-chip hidden items-center gap-2 rounded-xl px-3 py-1.5 md:flex">
                 <span className="sky-ink font-mono-num text-lg font-semibold">{selectedPlan.forecast_max_wbgt_safety_c.toFixed(0)}°</span>
                 <span className="leading-tight">
-                  <span className="sky-ink block text-xs font-bold">{SKIES[sky].mood}</span>
+                  <span className="sky-ink block text-xs font-bold">{flags.mood(sky)}</span>
                   <span className="sky-ink-muted block text-[11px]">{selectedPlan.region_name}</span>
                 </span>
               </div>
             )}
+            <LangToggle />
             <ThemeToggle />
           </div>
         </header>
@@ -177,7 +187,9 @@ export default function App() {
 
         {archiveDaily.isError && (
           <Panel className="border-red-200 p-5 text-sm text-red-800 dark:border-red-900/60 dark:text-red-200">
-            Data arsip gagal dimuat. Jalankan <code>tools/prepare_archive.py</code> lalu muat ulang halaman.
+            {s.archiveErrorBefore}
+            <code>tools/prepare_archive.py</code>
+            {s.archiveErrorAfter}
           </Panel>
         )}
 
@@ -225,6 +237,20 @@ export default function App() {
           </main>
         )}
 
+        {tab === "graf" && (
+          <main key="graf" className="stagger">
+            <GraphExplorer
+              date={currentDate}
+              dates={activeDates}
+              onDate={setActiveDate}
+              plans={dailyForDate}
+              hourlyRows={hourly.data ?? []}
+              selectedRegionId={regionId}
+              onSelectRegion={setRegionId}
+            />
+          </main>
+        )}
+
         {tab === "metodologi" && (
           <main key="metodologi" className="stagger">
             {methodology.data && kpi.data ? <Metodologi methodology={methodology.data} kpi={kpi.data} /> : <Skeleton />}
@@ -232,8 +258,8 @@ export default function App() {
         )}
 
         <footer className="sky-ink-muted mt-10 flex flex-col gap-1 border-t border-black/10 pt-4 text-xs sm:flex-row sm:justify-between dark:border-white/10">
-          <span>Model ST-GNN, dilatih dengan data cuaca ERA5 2015-2022.</span>
-          <span>WBGT di sini hasil hitungan (Liljegren), bukan alat ukur di lapangan.</span>
+          <span>{s.footerModel}</span>
+          <span>{s.footerWbgt}</span>
         </footer>
       </div>
     </>

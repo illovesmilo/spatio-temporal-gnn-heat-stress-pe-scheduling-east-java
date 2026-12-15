@@ -1,57 +1,27 @@
+import { useMemo } from "react";
+import { useI18n } from "../i18n";
+import { flagText } from "../i18n/flags";
 import type { DailyPlan } from "../types";
+import { skyIdOf } from "./sky";
 
-export interface FlagMeta {
-  name: string;
-  color: string;
-  range: string;
-  guideline: string;
-  short: string;
-}
-
-export const FLAG_META: Record<string, FlagMeta> = {
-  Green: { name: "Hijau", color: "#2E8B57", range: "< 27,8 °C", guideline: "Olahraga seperti biasa", short: "Normal" },
-  Yellow: { name: "Kuning", color: "#E6B800", range: "27,8 – 30,6 °C", guideline: "Tambah jeda minum dan berteduh", short: "Jeda minum" },
-  Red: { name: "Merah", color: "#C0392B", range: "30,6 – 33,4 °C", guideline: "Sesi lebih pendek dan ringan, atau geser jamnya", short: "Kurangi intensitas" },
-  Black: { name: "Hitam", color: "#262626", range: "≥ 33,4 °C", guideline: "Pindah ke dalam ruangan atau jadwal ulang", short: "Pindah indoor" },
+export const FLAG_COLOR: Record<string, string> = {
+  Green: "#2E8B57",
+  Yellow: "#E6B800",
+  Red: "#C0392B",
+  Black: "#262626",
 };
 
 export const FLAG_ORDER = ["Green", "Yellow", "Red", "Black"];
 export const SCHOOL_HOURS = [7, 8, 9, 10, 11, 12, 13, 14];
 export const SCHOOL_END = 15;
 
-export const PLAN_LABEL_ID: Record<string, string> = {
-  "Full day outdoors": "Bisa di luar seharian",
-  "Outdoors until noon or later": "Di luar sampai siang",
-  "Outdoors until late morning": "Di luar sampai jam 10-an",
-  "Early morning only": "Pagi saja",
-  "Indoors or light all day": "Indoor atau ringan seharian",
-};
-
-export const flagMeta = (label?: string): FlagMeta => FLAG_META[label ?? ""] ?? FLAG_META.Green;
-
 export const hh = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
-
-export function fmtDate(date: string, withYear = true): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-    ...(withYear ? { year: "numeric" } : {}),
-  });
-}
 
 export function flagOf(wbgt: number): string {
   if (wbgt < 27.8) return "Green";
   if (wbgt < 30.6) return "Yellow";
   if (wbgt < 33.4) return "Red";
   return "Black";
-}
-
-export function planSentence(plan: DailyPlan): string {
-  const cut = plan.outdoor_until_hour;
-  if (cut >= SCHOOL_END) return "Aman olahraga di lapangan sepanjang jam sekolah.";
-  if (cut <= 7) return "Terlalu panas untuk olahraga di luar. Pindahkan semua sesi PJOK ke dalam ruangan.";
-  return `Olahraga di lapangan hanya sampai ${hh(cut)}. Lewat dari itu, pindah ke dalam atau pilih aktivitas ringan.`;
 }
 
 export function isSchoolDay(plan: DailyPlan): boolean {
@@ -63,6 +33,35 @@ export function cutoffColor(cutoff: number): string {
   return `hsl(${Math.round(t * 120)} 55% 42%)`;
 }
 
-export function fmtHour(hour: number): string {
-  return hour >= SCHOOL_END ? "sepanjang hari" : hh(hour);
+// Language-bound helpers for category names, plan labels, dates and hours.
+export function useFlags() {
+  const { lang, locale } = useI18n();
+
+  return useMemo(() => {
+    const text = flagText[lang];
+    const fmtHour = (hour: number) => (hour >= SCHOOL_END ? text.allDay : hh(hour));
+
+    return {
+      meta: (label?: string) => {
+        const key = label && label in FLAG_COLOR ? label : "Green";
+        return { color: FLAG_COLOR[key], ...text.flags[key] };
+      },
+      planLabel: (code: string) => text.plans[code] ?? code,
+      mood: (category?: string | null) => text.moods[skyIdOf(category)],
+      fmtHour,
+      fmtDate: (date: string, withYear = true) =>
+        new Date(`${date}T00:00:00`).toLocaleDateString(locale, {
+          weekday: "long",
+          day: "numeric",
+          month: "short",
+          ...(withYear ? { year: "numeric" } : {}),
+        }),
+      sentence: (plan: DailyPlan) => {
+        const cut = plan.outdoor_until_hour;
+        if (cut >= SCHOOL_END) return text.safeAllDay;
+        if (cut <= 7) return text.tooHot;
+        return text.safeUntil(hh(cut));
+      },
+    };
+  }, [lang, locale]);
 }

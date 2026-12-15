@@ -1,12 +1,14 @@
+import { fmtNum, useI18n } from "../i18n";
 import type { AnyRecord } from "../types";
 
-function fmtCell(value: unknown): string {
+function fmtCell(value: unknown, locale: string): string {
   if (value == null) return "–";
-  if (typeof value === "number") return Number.isInteger(value) ? value.toLocaleString("id-ID") : value.toFixed(3);
+  if (typeof value === "number") return Number.isInteger(value) ? value.toLocaleString(locale) : fmtNum(value, locale, 3);
   return String(value);
 }
 
 export function DataTable({ records, columns, caption }: { records: AnyRecord[]; columns?: string[]; caption?: string }) {
+  const { locale } = useI18n();
   if (!records?.length) return null;
 
   const cols = columns ?? Object.keys(records[0]).slice(0, 8);
@@ -36,7 +38,7 @@ export function DataTable({ records, columns, caption }: { records: AnyRecord[];
                         typeof value === "number" ? "font-mono-num text-right text-[13px]" : ""
                       }`}
                     >
-                      {fmtCell(value)}
+                      {fmtCell(value, locale)}
                     </td>
                   );
                 })}

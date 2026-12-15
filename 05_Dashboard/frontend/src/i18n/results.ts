@@ -1,0 +1,136 @@
+import { defineText } from ".";
+
+export const resultsText = defineText(
+  {
+    policies: {
+      "No forecast (timetable as planned)": "No forecast (fixed timetable)",
+      "Seasonal naive forecast": "Seasonal guess",
+      "ST-GNN raw forecast": "Raw ST-GNN",
+      "ST-GNN Balanced": "Calibrated ST-GNN",
+      "ST-GNN Safety-first": "ST-GNN + safety margin",
+      "Oracle (observed WBGT)": "Ideal limit (knows the future)",
+    } as Record<string, string>,
+    exposedLabel: "PE sessions hit by red hours",
+    exposedSub: (changed: string) => `Fixed timetable vs. following the dashboard. The cost: ${changed} of sessions have to move.`,
+    caughtLabel: "Red hours caught",
+    caughtSub: (balanced: string, falseAlarm: string) => `Only ${balanced} without the safety margin. False alarms rise to ${falseAlarm}.`,
+    maeLabel: "Average miss per hour",
+    maeSub: (school: string) => `${school} °C during school hours. Tested on 2024-2025 data the model never saw.`,
+
+    accuracyTitle: "Temperature accuracy",
+    maeTip: "Average gap between forecast and actual, across all hours.",
+    rmseTip: "Like MAE, but big misses count for more.",
+    r2Tip: "How much of the rise and fall in temperature the model follows. 1 is perfect.",
+    skillLabel: "Better than the seasonal guess",
+    skillTip: "Error reduction against a simple seasonal baseline.",
+
+    categoryTitle: "Category accuracy",
+    macroF1Tip: "Average F1 across the four categories (Green, Yellow, Red, Black).",
+    rawLabel: "Red hours caught, raw",
+    rawTip: "Before calibration. The raw model tends to underestimate the hottest hours.",
+    balancedLabel: "After calibration",
+    balancedTip: "After quantile mapping per region and hour.",
+    safetyLabel: "With safety margin",
+    safetyTip: "Calibration plus 1.05 °C. This is what the dashboard uses.",
+
+    countTitle: "Number and timing of red hours",
+    observedLabel: "Actual average per day",
+    forecastLabel: "Per the forecast",
+    hours: (n: string) => `${n} hrs`,
+    countLabel: "Count off by ≤ 1 hour",
+    countTip: "Share of days where the number of red hours is exact or off by one.",
+    firstLabel: "Start hour off by ≤ 1 hour",
+    firstTip: "Share of days where the predicted first red hour is exact or off by one.",
+
+    scheduleTitle: "Impact on the timetable",
+    baselineLabel: "Exposed, fixed timetable",
+    baselineTip: "2-hour PE sessions that land in Red/Black hours if the timetable stays as is.",
+    followLabel: "Exposed, following dashboard",
+    changedLabel: "Sessions moved",
+    changedTip: "Moved to the morning, made lighter, or taken indoors.",
+    cutoffLabel: "Cut-off not too late",
+    cutoffTip: "Share of days where the dashboard's safe-hour cut-off is no later than the actual one.",
+
+    rankingTitle: "Model ranking",
+    rankingNote: "MAE on test data, shorter is better. The model in use is blue.",
+    rankingFootnote:
+      "To be honest, the gap is small. Across 3 seeds, the elevation graph (0.6189 ± 0.0009 °C) ties with the graph-free GRU (0.6204 ± 0.0043 °C). Its edge: the most stable results across seeds, and always better than a random graph.",
+
+    policyTitle: "Sessions exposed to heat, by scheduling approach",
+    policyNote: "Share of PE sessions that still run during Red/Black hours.",
+
+    prTitle: "Precision and recall by category",
+    prNote: "With the safety margin. Red and Black recall is pushed high on purpose, at the cost of precision.",
+
+    pillarsFigure: "Summary of the four test pillars",
+    policyFigure: "Safety vs. number of sessions that have to move",
+    openFull: "Open full size",
+    figureNote: "From the test notebook. Click the image for full size.",
+  },
+  {
+    policies: {
+      "No forecast (timetable as planned)": "Tanpa prakiraan (jadwal tetap)",
+      "Seasonal naive forecast": "Tebakan musiman",
+      "ST-GNN raw forecast": "ST-GNN mentah",
+      "ST-GNN Balanced": "ST-GNN terkalibrasi",
+      "ST-GNN Safety-first": "ST-GNN + margin aman",
+      "Oracle (observed WBGT)": "Batas ideal (tahu masa depan)",
+    },
+    exposedLabel: "Sesi PJOK yang kena jam merah",
+    exposedSub: (changed) => `Dengan jadwal tetap vs. mengikuti dashboard. Harganya: ${changed} sesi harus digeser.`,
+    caughtLabel: "Jam merah yang tertangkap",
+    caughtSub: (balanced, falseAlarm) => `Tanpa margin aman cuma ${balanced}. Alarm palsunya naik ke ${falseAlarm}.`,
+    maeLabel: "Rata-rata meleset per jam",
+    maeSub: (school) => `Di jam sekolah ${school} °C. Diuji di data 2024-2025 yang tidak pernah dilihat model.`,
+
+    accuracyTitle: "Akurasi suhu",
+    maeTip: "Rata-rata selisih prakiraan dengan kenyataan, semua jam.",
+    rmseTip: "Mirip MAE, tapi kesalahan besar dihukum lebih berat.",
+    r2Tip: "Seberapa banyak naik-turunnya suhu yang bisa diikuti model. Maksimal 1.",
+    skillLabel: "Lebih baik dari tebakan musiman",
+    skillTip: "Penurunan galat dibanding baseline musiman sederhana.",
+
+    categoryTitle: "Ketepatan kategori",
+    macroF1Tip: "Rata-rata F1 dari empat kategori (Hijau, Kuning, Merah, Hitam).",
+    rawLabel: "Jam merah tertangkap, mentah",
+    rawTip: "Sebelum kalibrasi. Model mentah cenderung meremehkan jam terpanas.",
+    balancedLabel: "Setelah kalibrasi",
+    balancedTip: "Setelah quantile mapping per wilayah dan jam.",
+    safetyLabel: "Dengan margin aman",
+    safetyTip: "Kalibrasi ditambah 1,05 °C. Ini yang dipakai dashboard.",
+
+    countTitle: "Jumlah dan waktu jam merah",
+    observedLabel: "Rata-rata nyata per hari",
+    forecastLabel: "Menurut prakiraan",
+    hours: (n) => `${n} jam`,
+    countLabel: "Jumlahnya meleset ≤ 1 jam",
+    countTip: "Persentase hari yang jumlah jam merahnya pas atau selisih satu jam.",
+    firstLabel: "Jam mulainya meleset ≤ 1 jam",
+    firstTip: "Persentase hari yang tebakan jam merah pertamanya pas atau selisih satu jam.",
+
+    scheduleTitle: "Dampak ke jadwal",
+    baselineLabel: "Kena panas, jadwal tetap",
+    baselineTip: "Sesi PJOK 2 jam yang jatuh di jam Merah/Hitam kalau jadwal tidak diubah.",
+    followLabel: "Kena panas, ikut dashboard",
+    changedLabel: "Sesi yang digeser",
+    changedTip: "Dipindah ke pagi, dibuat lebih ringan, atau dibawa ke dalam ruangan.",
+    cutoffLabel: "Batas tidak kebablasan",
+    cutoffTip: "Persentase hari yang batas jam aman dari dashboard tidak lebih lambat dari kenyataan.",
+
+    rankingTitle: "Peringkat model",
+    rankingNote: "MAE di data uji, makin pendek makin baik. Yang dipakai ditandai biru.",
+    rankingFootnote:
+      "Jujur saja: selisihnya tipis. Dari 3 seed, graf elevasi (0,6189 ± 0,0009 °C) seri dengan GRU tanpa graf (0,6204 ± 0,0043 °C). Kelebihannya, hasilnya paling stabil antar-seed dan selalu lebih baik dari graf acak.",
+
+    policyTitle: "Sesi yang kena panas, per cara penjadwalan",
+    policyNote: "Persentase sesi PJOK yang tetap jalan saat jam Merah/Hitam.",
+
+    prTitle: "Precision dan recall per kategori",
+    prNote: "Dengan margin aman. Recall Merah dan Hitam sengaja dibuat tinggi, precision-nya jadi korban.",
+
+    pillarsFigure: "Ringkasan empat pilar hasil uji",
+    policyFigure: "Keamanan vs. jumlah sesi yang harus digeser",
+    openFull: "Buka ukuran penuh",
+    figureNote: "Dari notebook pengujian, klik gambar untuk ukuran penuh.",
+  },
+);

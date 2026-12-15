@@ -1,7 +1,15 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useText } from "../i18n";
+import { themeText } from "../i18n/app";
 
 type Theme = "light" | "dark" | "system";
+
+const ITEMS: { id: Theme; Icon: typeof Sun }[] = [
+  { id: "light", Icon: Sun },
+  { id: "dark", Icon: Moon },
+  { id: "system", Icon: Monitor },
+];
 
 function applyTheme(theme: Theme) {
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -10,6 +18,7 @@ function applyTheme(theme: Theme) {
 }
 
 export function ThemeToggle() {
+  const s = useText(themeText);
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem("theme");
     return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
@@ -25,20 +34,15 @@ export function ThemeToggle() {
     return () => mq.removeEventListener("change", handler);
   }, [theme]);
 
-  const items: { id: Theme; label: string; Icon: typeof Sun }[] = [
-    { id: "light", label: "Mode terang", Icon: Sun },
-    { id: "dark", label: "Mode gelap", Icon: Moon },
-    { id: "system", label: "Ikuti sistem", Icon: Monitor },
-  ];
-
   return (
     <div
       className="inline-flex items-center rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-slate-800 dark:bg-slate-900"
       role="group"
-      aria-label="Tema tampilan"
+      aria-label={s.aria}
     >
-      {items.map(({ id, label, Icon }) => {
+      {ITEMS.map(({ id, Icon }) => {
         const active = theme === id;
+        const label = s.labels[id];
         return (
           <button
             key={id}

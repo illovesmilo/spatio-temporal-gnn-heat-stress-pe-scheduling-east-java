@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { FLAG_META } from "../lib/flags";
+import { useText } from "../i18n";
+import { splashText } from "../i18n/app";
+import { FLAG_COLOR } from "../lib/flags";
 
 // A hot day in miniature: the eight school hours heating up through the categories.
 const DAY = ["Green", "Yellow", "Red", "Black", "Black", "Black", "Red", "Yellow"];
@@ -7,6 +9,7 @@ const TITLE = "Jam Merah PJOK";
 const MIN_MS = 1900;
 
 export function StartupSplash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
+  const s = useText(splashText);
   const [minElapsed, setMinElapsed] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
@@ -37,7 +40,7 @@ export function StartupSplash({ ready, onDone }: { ready: boolean; onDone: () =>
       onClick={() => setMinElapsed(true)}
       aria-hidden={leaving}
       role="status"
-      aria-label="Memuat Jam Merah PJOK"
+      aria-label={s.aria}
     >
       <div className="flex flex-col items-center">
         <svg viewBox="0 0 240 150" className="w-60 sm:w-72" fill="none">
@@ -78,7 +81,7 @@ export function StartupSplash({ ready, onDone }: { ready: boolean; onDone: () =>
                 width={14}
                 height={26}
                 rx={4}
-                fill={FLAG_META[label].color}
+                fill={FLAG_COLOR[label]}
                 className="splash-bar"
                 style={{ animationDelay: `${700 + i * 90}ms` }}
               />
@@ -96,7 +99,7 @@ export function StartupSplash({ ready, onDone }: { ready: boolean; onDone: () =>
             </span>
           ))}
         </h1>
-        <p className="splash-sub mt-1.5 text-sm text-slate-500 dark:text-slate-400">Membaca langit 38 kab/kota Jawa Timur</p>
+        <p className="splash-sub mt-1.5 text-sm text-slate-500 dark:text-slate-400">{s.sub}</p>
       </div>
     </div>
   );

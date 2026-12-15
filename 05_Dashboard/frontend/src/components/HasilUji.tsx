@@ -1,23 +1,21 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { fmtNum, useI18n, useText } from "../i18n";
+import { resultsText } from "../i18n/results";
 import { AXIS_TICK, GRID_PROPS, TOOLTIP_LABEL_STYLE, TOOLTIP_STYLE } from "../lib/chart";
 import type { AnyRecord, KpiData } from "../types";
 import { DataTable } from "./DataTable";
 import { InfoTip } from "./InfoTip";
 import { Panel } from "./Panel";
 
-const POLICY_ID: Record<string, string> = {
-  "No forecast (timetable as planned)": "Tanpa prakiraan (jadwal tetap)",
-  "Seasonal naive forecast": "Tebakan musiman",
-  "ST-GNN raw forecast": "ST-GNN mentah",
-  "ST-GNN Balanced": "ST-GNN terkalibrasi",
-  "ST-GNN Safety-first": "ST-GNN + margin aman",
-  "Oracle (observed WBGT)": "Batas ideal (tahu masa depan)",
-};
-
 const num = (value: unknown) => (typeof value === "number" ? value : Number(value));
-const pct = (fraction?: number) => (fraction == null ? "–" : `${(fraction * 100).toFixed(1).replace(".", ",")}%`);
-const pctOf = (percent?: number) => pct(percent == null ? undefined : percent / 100);
-const dec = (value: number | undefined, digits: number) => (value == null ? "–" : value.toFixed(digits).replace(".", ","));
+
+function numberFormat(locale: string) {
+  const dec = (value: number | undefined, digits: number) =>
+    value == null ? "–" : fmtNum(value, locale, digits);
+  const pct = (fraction?: number) => (fraction == null ? "–" : `${dec(fraction * 100, 1)}%`);
+  const pctOf = (percent?: number) => pct(percent == null ? undefined : percent / 100);
+  return { dec, pct, pctOf };
+}
 
 function Metric({ label, value, tip }: { label: string; value: string; tip?: string }) {
   return (
@@ -42,6 +40,8 @@ function Headline({ value, label, sub }: { value: string; label: string; sub: st
 }
 
 export function HasilUji({ kpi }: { kpi: KpiData }) {
+  const s = useText(resultsText);
+  const { dec, pct, pctOf } = numberFormat(useI18n().locale);
   const { p1_wbgt_forecast: p1, p2_risk_category: p2, p3_red_flag_hours: p3, p4_scheduling: p4 } = kpi.summary.kpi;
 
   const leaderboard = kpi.leaderboard
@@ -52,7 +52,7 @@ export function HasilUji({ kpi }: { kpi: KpiData }) {
 
   const policies = kpi.policy_comparison.map((row: AnyRecord) => {
     const name = String(row["Unnamed: 0"] ?? row[""] ?? "");
-    return { name: POLICY_ID[name] ?? name, exposed: num(row.exposed_pct), ours: name.includes("Safety-first") };
+    return { name: s.policies[name] ?? name, exposed: num(row.exposed_pct), ours: name.includes("Safety-first") };
   });
 
   return (
@@ -61,69 +61,69 @@ export function HasilUji({ kpi }: { kpi: KpiData }) {
         <div className="grid divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-slate-800">
           <Headline
             value={`${pctOf(p4?.baseline_exposed_pct)} → ${pctOf(p4?.safety_first_exposed_pct)}`}
-            label="Sesi PJOK yang kena jam merah"
-            sub={`Dengan jadwal tetap vs. mengikuti dashboard. Harganya: ${pctOf(p4?.safety_first_changed_sessions_pct)} sesi harus digeser.`}
+            label={s.exposedLabel}
+            sub={s.exposedSub(pctOf(p4?.safety_first_changed_sessions_pct))}
           />
           <Headline
             value={pct(p2?.red_black_recall_safety_first)}
-            label="Jam merah yang tertangkap"
-            sub={`Tanpa margin aman cuma ${pct(p2?.red_black_recall_balanced)}. Alarm palsunya naik ke ${pct(p2?.false_alarm_rate_safety_first)}.`}
+            label={s.caughtLabel}
+            sub={s.caughtSub(pct(p2?.red_black_recall_balanced), pct(p2?.false_alarm_rate_safety_first))}
           />
           <Headline
             value={`${dec(p1?.test_mae_c, 2)} °C`}
-            label="Rata-rata meleset per jam"
-            sub={`Di jam sekolah ${dec(p1?.school_hours_mae_c, 2)} °C. Diuji di data 2024-2025 yang tidak pernah dilihat model.`}
+            label={s.maeLabel}
+            sub={s.maeSub(dec(p1?.school_hours_mae_c, 2))}
           />
         </div>
       </Panel>
 
       <section className="grid gap-4 sm:grid-cols-2">
-        <Panel title="Akurasi suhu">
+        <Panel title={s.accuracyTitle}>
           <dl className="grid grid-cols-2 gap-3">
-            <Metric label="MAE" value={`${dec(p1?.test_mae_c, 2)} °C`} tip="Rata-rata selisih prakiraan dengan kenyataan, semua jam." />
-            <Metric label="RMSE" value={`${dec(p1?.test_rmse_c, 2)} °C`} tip="Mirip MAE, tapi kesalahan besar dihukum lebih berat." />
-            <Metric label="R²" value={dec(p1?.test_r2, 3)} tip="Seberapa banyak naik-turunnya suhu yang bisa diikuti model. Maksimal 1." />
-            <Metric label="Lebih baik dari tebakan musiman" value={pctOf(p1?.mae_skill_vs_seasonal_naive_pct)} tip="Penurunan galat dibanding baseline musiman sederhana." />
+            <Metric label="MAE" value={`${dec(p1?.test_mae_c, 2)} °C`} tip={s.maeTip} />
+            <Metric label="RMSE" value={`${dec(p1?.test_rmse_c, 2)} °C`} tip={s.rmseTip} />
+            <Metric label="R²" value={dec(p1?.test_r2, 3)} tip={s.r2Tip} />
+            <Metric label={s.skillLabel} value={pctOf(p1?.mae_skill_vs_seasonal_naive_pct)} tip={s.skillTip} />
           </dl>
         </Panel>
 
-        <Panel title="Ketepatan kategori">
+        <Panel title={s.categoryTitle}>
           <dl className="grid grid-cols-2 gap-3">
-            <Metric label="Macro-F1" value={dec(p2?.macro_f1_all_hours, 3)} tip="Rata-rata F1 dari empat kategori (Hijau, Kuning, Merah, Hitam)." />
-            <Metric label="Jam merah tertangkap, mentah" value={pct(p2?.red_black_recall_raw)} tip="Sebelum kalibrasi. Model mentah cenderung meremehkan jam terpanas." />
-            <Metric label="Setelah kalibrasi" value={pct(p2?.red_black_recall_balanced)} tip="Setelah quantile mapping per wilayah dan jam." />
-            <Metric label="Dengan margin aman" value={pct(p2?.red_black_recall_safety_first)} tip="Kalibrasi ditambah 1,05 °C. Ini yang dipakai dashboard." />
+            <Metric label="Macro-F1" value={dec(p2?.macro_f1_all_hours, 3)} tip={s.macroF1Tip} />
+            <Metric label={s.rawLabel} value={pct(p2?.red_black_recall_raw)} tip={s.rawTip} />
+            <Metric label={s.balancedLabel} value={pct(p2?.red_black_recall_balanced)} tip={s.balancedTip} />
+            <Metric label={s.safetyLabel} value={pct(p2?.red_black_recall_safety_first)} tip={s.safetyTip} />
           </dl>
         </Panel>
 
-        <Panel title="Jumlah dan waktu jam merah">
+        <Panel title={s.countTitle}>
           <dl className="grid grid-cols-2 gap-3">
-            <Metric label="Rata-rata nyata per hari" value={`${dec(p3?.observed_mean_rfh_per_school_day, 1)} jam`} />
-            <Metric label="Menurut prakiraan" value={`${dec(p3?.forecast_mean_rfh_balanced, 1)} jam`} />
-            <Metric label="Jumlahnya meleset ≤ 1 jam" value={pct(p3?.count_within_one_hour)} tip="Persentase hari yang jumlah jam merahnya pas atau selisih satu jam." />
-            <Metric label="Jam mulainya meleset ≤ 1 jam" value={pct(p3?.first_red_hour_within_one_hour)} tip="Persentase hari yang tebakan jam merah pertamanya pas atau selisih satu jam." />
+            <Metric label={s.observedLabel} value={s.hours(dec(p3?.observed_mean_rfh_per_school_day, 1))} />
+            <Metric label={s.forecastLabel} value={s.hours(dec(p3?.forecast_mean_rfh_balanced, 1))} />
+            <Metric label={s.countLabel} value={pct(p3?.count_within_one_hour)} tip={s.countTip} />
+            <Metric label={s.firstLabel} value={pct(p3?.first_red_hour_within_one_hour)} tip={s.firstTip} />
           </dl>
         </Panel>
 
-        <Panel title="Dampak ke jadwal">
+        <Panel title={s.scheduleTitle}>
           <dl className="grid grid-cols-2 gap-3">
-            <Metric label="Kena panas, jadwal tetap" value={pctOf(p4?.baseline_exposed_pct)} tip="Sesi PJOK 2 jam yang jatuh di jam Merah/Hitam kalau jadwal tidak diubah." />
-            <Metric label="Kena panas, ikut dashboard" value={pctOf(p4?.safety_first_exposed_pct)} />
-            <Metric label="Sesi yang digeser" value={pctOf(p4?.safety_first_changed_sessions_pct)} tip="Dipindah ke pagi, dibuat lebih ringan, atau dibawa ke dalam ruangan." />
-            <Metric label="Batas tidak kebablasan" value={pct(p4?.cutoff_not_later_than_observed)} tip="Persentase hari yang batas jam aman dari dashboard tidak lebih lambat dari kenyataan." />
+            <Metric label={s.baselineLabel} value={pctOf(p4?.baseline_exposed_pct)} tip={s.baselineTip} />
+            <Metric label={s.followLabel} value={pctOf(p4?.safety_first_exposed_pct)} />
+            <Metric label={s.changedLabel} value={pctOf(p4?.safety_first_changed_sessions_pct)} tip={s.changedTip} />
+            <Metric label={s.cutoffLabel} value={pct(p4?.cutoff_not_later_than_observed)} tip={s.cutoffTip} />
           </dl>
         </Panel>
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Peringkat model" note="MAE di data uji, makin pendek makin baik. Yang dipakai ditandai biru.">
+        <Panel title={s.rankingTitle} note={s.rankingNote}>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={leaderboard} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
                 <CartesianGrid {...GRID_PROPS} vertical horizontal={false} />
-                <XAxis type="number" domain={[0.55, "auto"]} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v: number) => v.toFixed(2)} />
+                <XAxis type="number" domain={[0.55, "auto"]} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v: number) => dec(v, 2)} />
                 <YAxis type="category" dataKey="model" width={180} tick={AXIS_TICK} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} formatter={(value: number) => `${value.toFixed(4)} °C`} cursor={{ fill: "rgba(148,163,184,0.12)" }} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} labelStyle={TOOLTIP_LABEL_STYLE} formatter={(value: number) => `${dec(value, 4)} °C`} cursor={{ fill: "rgba(148,163,184,0.12)" }} />
                 <Bar dataKey="mae" name="MAE" radius={[0, 4, 4, 0]}>
                   {leaderboard.map((row) => (
                     <Cell key={row.model} fill={row.selected ? "#2563eb" : "#94a3b8"} />
@@ -132,13 +132,10 @@ export function HasilUji({ kpi }: { kpi: KpiData }) {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            Jujur saja: selisihnya tipis. Dari 3 seed, graf elevasi (0,6189 ± 0,0009 °C) seri dengan GRU tanpa graf (0,6204 ± 0,0043 °C). Kelebihannya, hasilnya paling stabil
-            antar-seed dan selalu lebih baik dari graf acak.
-          </p>
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{s.rankingFootnote}</p>
         </Panel>
 
-        <Panel title="Sesi yang kena panas, per cara penjadwalan" note="Persentase sesi PJOK yang tetap jalan saat jam Merah/Hitam.">
+        <Panel title={s.policyTitle} note={s.policyNote}>
           <div className="space-y-2.5">
             {policies.map((row, i) => (
               <div key={row.name}>
@@ -158,7 +155,7 @@ export function HasilUji({ kpi }: { kpi: KpiData }) {
         </Panel>
       </section>
 
-      <Panel title="Precision dan recall per kategori" note="Dengan margin aman. Recall Merah dan Hitam sengaja dibuat tinggi, precision-nya jadi korban.">
+      <Panel title={s.prTitle} note={s.prNote}>
         <DataTable
           records={kpi.precision_recall.filter((row) => String(row.forecast).includes("Safety"))}
           columns={["category", "precision", "recall", "f1"]}
@@ -167,14 +164,14 @@ export function HasilUji({ kpi }: { kpi: KpiData }) {
 
       <section className="space-y-4">
         {[
-          ["/img/22_summary_four_pillars.png", "Ringkasan empat pilar hasil uji"],
-          ["/img/16_p4_policy_comparison.png", "Keamanan vs. jumlah sesi yang harus digeser"],
+          ["/img/22_summary_four_pillars.png", s.pillarsFigure],
+          ["/img/16_p4_policy_comparison.png", s.policyFigure],
         ].map(([src, caption]) => (
           <Panel key={src} className="overflow-hidden p-0">
-            <a href={src} target="_blank" rel="noreferrer" title="Buka ukuran penuh">
+            <a href={src} target="_blank" rel="noreferrer" title={s.openFull}>
               <img src={src} alt={caption} className="w-full bg-white" loading="lazy" />
             </a>
-            <p className="px-4 py-2 text-xs text-slate-500 dark:text-slate-400">{caption}. Dari notebook pengujian, klik gambar untuk ukuran penuh.</p>
+            <p className="px-4 py-2 text-xs text-slate-500 dark:text-slate-400">{caption}. {s.figureNote}</p>
           </Panel>
         ))}
       </section>

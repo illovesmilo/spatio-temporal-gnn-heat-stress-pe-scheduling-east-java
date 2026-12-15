@@ -1,5 +1,5 @@
 import { Check, Droplets, Home, TriangleAlert } from "lucide-react";
-import { flagMeta } from "../lib/flags";
+import { useFlags } from "../lib/flags";
 
 const ICONS: Record<string, typeof Check> = {
   Green: Check,
@@ -14,7 +14,7 @@ export function CategoryIcon({ label, className = "h-4 w-4" }: { label: string; 
 }
 
 export function CategoryBadge({ label, withAction = true }: { label: string; withAction?: boolean }) {
-  const meta = flagMeta(label);
+  const meta = useFlags().meta(label);
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${

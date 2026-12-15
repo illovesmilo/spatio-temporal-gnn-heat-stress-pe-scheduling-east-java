@@ -49,6 +49,31 @@ export interface KpiData {
   mae_by_region: AnyRecord[];
 }
 
+export interface GraphNode {
+  id: string;
+  name: string;
+  is_city: boolean;
+  lat: number;
+  lon: number;
+  elevation: number;
+}
+
+export interface GraphEdge {
+  src: string;
+  dst: string;
+  w: number;
+  diff_m?: number;
+  km?: number;
+  rel?: string;
+}
+
+export interface GraphData {
+  nodes: GraphNode[];
+  elevation: GraphEdge[];
+  adjacent: GraphEdge[];
+  combined: GraphEdge[];
+}
+
 export interface MethodologyData {
   graph_summary: AnyRecord;
   graph_characteristics: AnyRecord[];

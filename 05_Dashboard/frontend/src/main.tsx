@@ -4,13 +4,16 @@ import { createRoot } from "react-dom/client";
 import "leaflet/dist/leaflet.css";
 import "./index.css";
 import App from "./App";
+import { LangProvider } from "./i18n";
 
 const queryClient = new QueryClient();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <LangProvider>
+        <App />
+      </LangProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

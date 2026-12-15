@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useText } from "../i18n";
+import { controlText } from "../i18n/app";
 import type { Mode } from "../types";
 import { PANEL_CLASS } from "./Panel";
 
@@ -24,6 +26,8 @@ const FIELD =
 const LABEL = "mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400";
 
 export function ControlBar({ mode, onMode, date, onDate, dates, regionId, onRegion, regions, showRegion = true }: Props) {
+  const s = useText(controlText);
+
   const idx = dates.indexOf(date);
   const step = (delta: number) => {
     const next = dates[idx + delta];
@@ -33,9 +37,9 @@ export function ControlBar({ mode, onMode, date, onDate, dates, regionId, onRegi
   return (
     <div className={`${PANEL_CLASS} flex flex-wrap items-end gap-3 p-3`}>
       <div>
-        <span className={LABEL}>Data</span>
-        <div className="inline-flex h-9 rounded-lg bg-slate-100 p-1 dark:bg-slate-800" role="tablist" aria-label="Sumber data">
-          {([["archive", "Arsip 2024-25"], ["live", "Terbaru"]] as [Mode, string][]).map(([value, label]) => (
+        <span className={LABEL}>{s.data}</span>
+        <div className="inline-flex h-9 rounded-lg bg-slate-100 p-1 dark:bg-slate-800" role="tablist" aria-label={s.sourceAria}>
+          {(["archive", "live"] as Mode[]).map((value) => (
             <button
               key={value}
               type="button"
@@ -49,17 +53,17 @@ export function ControlBar({ mode, onMode, date, onDate, dates, regionId, onRegi
               }`}
             >
               {value === "live" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />}
-              {label}
+              {s.modes[value]}
             </button>
           ))}
         </div>
       </div>
 
       <div className={showRegion ? "" : "flex-1"}>
-        <span className={LABEL}>Tanggal</span>
+        <span className={LABEL}>{s.date}</span>
         {mode === "archive" ? (
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => step(-1)} disabled={idx <= 0} className={`${FIELD} px-2 disabled:opacity-40`} aria-label="Hari sebelumnya">
+            <button type="button" onClick={() => step(-1)} disabled={idx <= 0} className={`${FIELD} px-2 disabled:opacity-40`} aria-label={s.prevDay}>
               <ChevronLeft className="h-4 w-4" />
             </button>
             <input
@@ -69,32 +73,32 @@ export function ControlBar({ mode, onMode, date, onDate, dates, regionId, onRegi
               max={dates[dates.length - 1]}
               onChange={(event) => onDate(event.target.value)}
               className={`${FIELD} font-mono-num [color-scheme:light] dark:[color-scheme:dark]`}
-              aria-label="Tanggal"
+              aria-label={s.date}
             />
             <button
               type="button"
               onClick={() => step(1)}
               disabled={idx < 0 || idx >= dates.length - 1}
               className={`${FIELD} px-2 disabled:opacity-40`}
-              aria-label="Hari berikutnya"
+              aria-label={s.nextDay}
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         ) : dates.length > 1 ? (
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => step(-1)} disabled={idx <= 0} className={`${FIELD} px-2 disabled:opacity-40`} aria-label="Hari sebelumnya">
+            <button type="button" onClick={() => step(-1)} disabled={idx <= 0} className={`${FIELD} px-2 disabled:opacity-40`} aria-label={s.prevDay}>
               <ChevronLeft className="h-4 w-4" />
             </button>
             <select
               value={date}
               onChange={(event) => onDate(event.target.value)}
               className={`${FIELD} font-mono-num`}
-              aria-label="Tanggal terbaru"
+              aria-label={s.liveDateAria}
             >
               {dates.slice().reverse().map((d, i) => (
                 <option key={d} value={d}>
-                  {i === 0 ? `${d} (Terbaru)` : d}
+                  {i === 0 ? s.latestOption(d) : d}
                 </option>
               ))}
             </select>
@@ -103,19 +107,19 @@ export function ControlBar({ mode, onMode, date, onDate, dates, regionId, onRegi
               onClick={() => step(1)}
               disabled={idx < 0 || idx >= dates.length - 1}
               className={`${FIELD} px-2 disabled:opacity-40`}
-              aria-label="Hari berikutnya"
+              aria-label={s.nextDay}
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         ) : (
-          <div className={`${FIELD} font-mono-num flex items-center text-slate-600 dark:text-slate-300`}>{dates[0] ?? "Belum terbit"}</div>
+          <div className={`${FIELD} font-mono-num flex items-center text-slate-600 dark:text-slate-300`}>{dates[0] ?? s.notIssued}</div>
         )}
       </div>
 
       {showRegion && (
         <label className="min-w-48 flex-1">
-          <span className={LABEL}>Kab/Kota</span>
+          <span className={LABEL}>{s.region}</span>
           <select value={regionId} onChange={(event) => onRegion(event.target.value)} className={`${FIELD} w-full`}>
             {regions.map((region) => (
               <option key={region.region_id} value={region.region_id}>

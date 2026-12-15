@@ -1,17 +1,21 @@
-import { BarChart3, CalendarDays, FlaskConical, Map as MapIcon, Sun } from "lucide-react";
+import { BarChart3, CalendarDays, FlaskConical, Map as MapIcon, Network, Sun } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useText } from "../i18n";
+import { tabsText } from "../i18n/app";
 
-export type TabId = "hari-ini" | "peta" | "mingguan" | "hasil" | "metodologi";
+export type TabId = "hari-ini" | "peta" | "mingguan" | "hasil" | "graf" | "metodologi";
 
-const TABS: { id: TabId; label: string; Icon: typeof Sun; secondary?: boolean }[] = [
-  { id: "hari-ini", label: "Hari ini", Icon: Sun },
-  { id: "peta", label: "Peta", Icon: MapIcon },
-  { id: "mingguan", label: "Mingguan", Icon: CalendarDays },
-  { id: "hasil", label: "Hasil uji", Icon: BarChart3, secondary: true },
-  { id: "metodologi", label: "Metodologi", Icon: FlaskConical, secondary: true },
+const TABS: { id: TabId; Icon: typeof Sun; secondary?: boolean }[] = [
+  { id: "hari-ini", Icon: Sun },
+  { id: "peta", Icon: MapIcon },
+  { id: "mingguan", Icon: CalendarDays },
+  { id: "hasil", Icon: BarChart3, secondary: true },
+  { id: "graf", Icon: Network, secondary: true },
+  { id: "metodologi", Icon: FlaskConical, secondary: true },
 ];
 
 export function Tabs({ active, onChange }: { active: TabId; onChange: (tab: TabId) => void }) {
+  const s = useText(tabsText);
   const refs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
   const [indicator, setIndicator] = useState({ left: 0, width: 0 });
 
@@ -26,13 +30,13 @@ export function Tabs({ active, onChange }: { active: TabId; onChange: (tab: TabI
   }, [active]);
 
   return (
-    <nav className="relative flex items-center gap-1 overflow-x-auto rounded-xl [scrollbar-width:none] border border-white/50 bg-white/55 p-1 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/60" role="tablist" aria-label="Bagian dashboard">
+    <nav className="relative flex items-center gap-1 overflow-x-auto rounded-xl [scrollbar-width:none] border border-white/50 bg-white/55 p-1 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/60" role="tablist" aria-label={s.aria}>
       <span
         className="absolute top-1 bottom-1 rounded-lg bg-white shadow-sm transition-all duration-300 ease-out dark:bg-slate-950"
         style={{ left: indicator.left, width: indicator.width }}
         aria-hidden="true"
       />
-      {TABS.map(({ id, label, Icon, secondary }, i) => {
+      {TABS.map(({ id, Icon, secondary }, i) => {
         const selected = active === id;
         return (
           <button
@@ -53,7 +57,7 @@ export function Tabs({ active, onChange }: { active: TabId; onChange: (tab: TabI
             }`}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
-            {label}
+            {s.labels[id]}
           </button>
         );
       })}

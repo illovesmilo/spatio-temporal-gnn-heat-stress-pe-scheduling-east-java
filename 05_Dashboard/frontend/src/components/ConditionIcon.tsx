@@ -1,16 +1,18 @@
-import { flagMeta } from "../lib/flags";
+import { useFlags } from "../lib/flags";
 import { SKIES, skyIdOf } from "../lib/sky";
 
 const WAVE = "M4 0 q6 -5 12 0 t12 0 t12 0 t12 0 t12 0";
 
 /** Animated weather-style glyph: sun behind a cloud when safe, sun with heat waves as it gets hotter. */
 export function ConditionIcon({ category, className = "h-24 w-24" }: { category: string; className?: string }) {
+  const flags = useFlags();
+
   const sun = SKIES[skyIdOf(category)].sun.color;
   const hot = category === "Red" || category === "Black";
   const rays = Array.from({ length: 12 }, (_, i) => i * 30);
 
   return (
-    <svg viewBox="0 0 120 120" className={className} role="img" aria-label={flagMeta(category).name}>
+    <svg viewBox="0 0 120 120" className={className} role="img" aria-label={flags.meta(category).name}>
       <defs>
         <radialGradient id={`core-${category}`} cx="40%" cy="38%">
           <stop offset="0%" stopColor="#fffbea" />

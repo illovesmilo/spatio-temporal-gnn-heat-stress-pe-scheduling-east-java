@@ -1,4 +1,4 @@
-import type { DailyPlan, HourlyRow, KpiData, MethodologyData, Mode } from "./types";
+import type { DailyPlan, GraphData, HourlyRow, KpiData, MethodologyData, Mode } from "./types";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_ANON = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -12,6 +12,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 export const fetchArchiveDaily = () => fetchJson<DailyPlan[]>("/data/daily.json");
 export const fetchKpi = () => fetchJson<KpiData>("/data/kpi.json");
 export const fetchMethodology = () => fetchJson<MethodologyData>("/data/methodology.json");
+export const fetchGraph = () => fetchJson<GraphData>("/data/graph.json");
 export const fetchHourlyArchive = (date: string) => fetchJson<HourlyRow[]>(`/data/hourly/${date}.json`);
 
 async function supabaseGet(table: string, query: string): Promise<unknown> {

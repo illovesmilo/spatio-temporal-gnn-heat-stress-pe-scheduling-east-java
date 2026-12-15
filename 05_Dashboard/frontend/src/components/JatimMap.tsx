@@ -1,5 +1,7 @@
 import L from "leaflet";
 import { useEffect, useRef } from "react";
+import { useText } from "../i18n";
+import { mapText } from "../i18n/map";
 
 export interface MapValue {
   color: string;
@@ -17,7 +19,6 @@ const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 const tile = (service: string) => `${ESRI}/${service}/MapServer/tile/{z}/{y}/{x}`;
 const BASE = { light: tile("Ocean/World_Ocean_Base"), dark: tile("Canvas/World_Dark_Gray_Base") };
 const RELIEF = tile("World_Shaded_Relief");
-const ATTRIBUTION = "Peta dasar &copy; Esri, GEBCO, Garmin, OpenStreetMap";
 
 const isDark = () => document.documentElement.classList.contains("dark");
 
@@ -49,6 +50,7 @@ export function JatimMap({ values, selectedId, onSelect, heightClass = "h-[420px
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.GeoJSON | null>(null);
+  const s = useText(mapText);
 
   const latestRef = useRef({ values, selectedId, onSelect });
   latestRef.current = { values, selectedId, onSelect };
@@ -66,7 +68,7 @@ export function JatimMap({ values, selectedId, onSelect, heightClass = "h-[420px
 
     // Swap the layer on theme change: Leaflet 1.9 setUrl() redraws at a fractional zoom and breaks tile URLs.
     let dark = isDark();
-    const baseLayer = () => L.tileLayer(BASE[dark ? "dark" : "light"], { attribution: ATTRIBUTION, maxNativeZoom: 10 }).addTo(map);
+    const baseLayer = () => L.tileLayer(BASE[dark ? "dark" : "light"], { maxNativeZoom: 10 }).addTo(map);
     let base = baseLayer();
 
     const themeObserver = new MutationObserver(() => {
@@ -112,6 +114,15 @@ export function JatimMap({ values, selectedId, onSelect, heightClass = "h-[420px
     };
   }, []);
 
+  // Attribution lives on the control so it can follow the language.
+  useEffect(() => {
+    const control = mapRef.current?.attributionControl;
+    control?.addAttribution(s.attribution);
+    return () => {
+      control?.removeAttribution(s.attribution);
+    };
+  }, [s.attribution]);
+
   useEffect(() => {
     layerRef.current?.eachLayer((child) => {
       if (!(child instanceof L.Path)) return;
@@ -121,5 +132,5 @@ export function JatimMap({ values, selectedId, onSelect, heightClass = "h-[420px
     });
   }, [values, selectedId]);
 
-  return <div ref={containerRef} className={`z-0 w-full ${heightClass}`} aria-label="Peta Jawa Timur" />;
+  return <div ref={containerRef} className={`z-0 w-full ${heightClass}`} aria-label={s.mapAria} />;
 }
