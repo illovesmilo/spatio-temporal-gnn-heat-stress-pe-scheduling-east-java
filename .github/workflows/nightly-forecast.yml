@@ -62,12 +62,18 @@ jobs:
           from datetime import date, timedelta
           start = date.fromisoformat(os.environ["START_DATE"])
           end = date.fromisoformat(os.environ.get("END_DATE") or os.environ["START_DATE"])
+          failed = []
           cur = start
           while cur <= end:
               origin = f"{cur - timedelta(days=1)}T23:00+07:00"
               print(f"=== Backfill target={cur} origin={origin} ===", flush=True)
-              subprocess.run([sys.executable, "run_nightly.py", "--origin", origin], check=True)
+              if subprocess.run([sys.executable, "run_nightly.py", "--origin", origin]).returncode:
+                  failed.append(str(cur))
               cur += timedelta(days=1)
+
+          # Keep going past a bad date; rerun with just the failed targets.
+          if failed:
+              sys.exit(f"Backfill failed for targets: {failed}")
           '
           else
             .venv/bin/python run_nightly.py
